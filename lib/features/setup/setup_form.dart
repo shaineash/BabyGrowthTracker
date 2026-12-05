@@ -1,0 +1,366 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../core/routes.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/utils/date_helpers.dart';
+import '../../core/widgets/app_widgets.dart';
+import '../../data/models/family_link.dart';
+import '../../data/models/user_profile.dart';
+import '../../data/services/app_state.dart';
+import '../../data/services/auth_errors.dart';
+
+/// Shared setup form used by both Mother Setup and Father Setup.
+/// The name from Sign Up is filled in automatically.
+class SetupForm extends StatefulWidget {
+  const SetupForm({super.key, required this.role});
+
+  final ParentRole role;
+
+  @override
+  State<SetupForm> createState() => _SetupFormState();
+}
+
+class _SetupFormState extends State<SetupForm> {
+  late final TextEditingController _name;
+  late final TextEditingController _partner;
+  late final TextEditingController _babyName;
+  final _week = TextEditingController();
+  final _motherEmail = TextEditingController();
+  bool _pregnant = true;
+
+  // Father ↔ Mother linking
+  bool _link = false;
+  bool _finding = false;
+  String? _linkError;
+  FamilyLink? _found;
+  DateTime? _lmp;
+  DateTime? _dueDate;
+  DateTime? _birthDate;
+  bool _busy = false;
+
+  bool get _isMother => widget.role == ParentRole.mother;
+
+  @override
+  void initState() {
+    super.initState();
+    final user = context.read<AppState>().user;
+    _name = TextEditingController(text: user?.fullName ?? '');
+    _partner = TextEditingController(text: user?.partnerName ?? '');
+    _babyName = TextEditingController(text: user?.babyName ?? '');
+    // Already linked? Show the current link.
+    if (user != null && user.linkedMotherEmail.isNotEmpty) {
+      _link = true;
+      _motherEmail.text = user.linkedMotherEmail;
+      _found = FamilyLink(
+        motherEmail: user.linkedMotherEmail,
+        motherName: user.partnerName,
+        isPregnant: user.isPregnant,
+        pregnancyWeek: user.pregnancyWeek,
+        dueDate: user.dueDate,
+        babyName: user.babyName,
+        babyBirthDate: user.babyBirthDate,
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    for (final c in [_name, _partner, _babyName, _week, _motherEmail]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _save({bool skip = false}) async {
+    final app = context.read<AppState>();
+    final nav = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final found = _found;
+    final linking = !_isMother && _link && !skip;
+    if (linking && found == null) {
+      setState(() => _linkError = 'Tap "Find & Link Mom\'s Account" first, or choose "Not now".');
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      await app.setRole(widget.role);
+      if (linking && found != null) {
+        // Linked: Mom's details are used automatically.
+        await app.saveSetup(
+          displayName: _name.text,
+          partnerName: found.motherName,
+          isPregnant: found.isPregnant,
+          dueDate: found.dueDate,
+          babyName: found.babyName,
+          babyBirthDate: found.babyBirthDate,
+        );
+        await app.linkToMother(found);
+      } else {
+        if (!_isMother && !_link && !skip) await app.unlinkMother();
+        await app.saveSetup(
+          displayName: _name.text,
+          partnerName: _partner.text,
+          isPregnant: _pregnant,
+          pregnancyWeek: skip ? null : int.tryParse(_week.text),
+          dueDate: skip ? null : _dueDate,
+          lmp: skip ? null : _lmp,
+          babyName: _babyName.text,
+          babyBirthDate: skip ? null : _birthDate,
+        );
+      }
+    } catch (e) {
+      if (mounted) setState(() => _busy = false);
+      messenger.showSnackBar(SnackBar(content: Text(friendlyAuthError(e))));
+      return;
+    }
+    nav.pushNamedAndRemoveUntil(_isMother ? Routes.motherHome : Routes.fatherHome, (r) => false);
+  }
+
+  Future<void> _findMother() async {
+    final app = context.read<AppState>();
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _finding = true;
+      _linkError = null;
+      _found = null;
+    });
+    try {
+      final link = await app.findMother(email: _motherEmail.text, motherName: _partner.text);
+      if (mounted) setState(() => _found = link);
+    } on LinkException catch (e) {
+      if (mounted) setState(() => _linkError = e.message);
+    } catch (e) {
+      if (mounted) setState(() => _linkError = friendlyAuthError(e));
+    } finally {
+      if (mounted) setState(() => _finding = false);
+    }
+  }
+
+  Widget _pill(String label, bool value) =>
+      _toggle(label, _pregnant == value, () => setState(() => _pregnant = value));
+
+  Widget _toggle(String label, bool on, VoidCallback onTap) {
+    return Expanded(
+      child: OutlinedButton(
+        onPressed: onTap,
+        style: OutlinedButton.styleFrom(
+          backgroundColor: on ? AppColors.primary : Colors.white,
+          foregroundColor: on ? Colors.white : AppColors.text,
+          side: BorderSide(color: on ? AppColors.primary : AppColors.inputBorder, width: 1.5),
+          minimumSize: const Size.fromHeight(50),
+        ),
+        child: Text(label, textAlign: TextAlign.center, style: const TextStyle(fontSize: 14)),
+      ),
+    );
+  }
+
+  /// Green card showing Mom's account details after a successful search.
+  Widget _foundCard(FamilyLink f) {
+    final details = f.isPregnant
+        ? 'Pregnant · Week ${f.pregnancyWeek ?? '-'}'
+            '${f.dueDate != null ? ' · Due ${DateHelpers.format(f.dueDate!)}' : ''}'
+        : 'Baby already born${f.babyBirthDate != null ? ' · ${DateHelpers.format(f.babyBirthDate!)}' : ''}';
+    return Container(
+      margin: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: AppColors.greenBg, borderRadius: BorderRadius.circular(14)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.check_circle_rounded, color: AppColors.green),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text('Found: ${f.motherName}',
+                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: AppColors.green)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(details, style: const TextStyle(fontSize: 14, height: 1.5)),
+          if (f.babyName.isNotEmpty) Text('Baby\'s name: ${f.babyName}', style: const TextStyle(fontSize: 14, height: 1.5)),
+          const SizedBox(height: 4),
+          const Text('These details are filled in automatically. Tap Save & Continue to finish linking.',
+              style: TextStyle(fontSize: 12, height: 1.45, color: AppColors.textMuted)),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
+          children: [
+            Row(
+              children: [
+                const BackCircleButton(),
+                const Spacer(),
+                TextButton(onPressed: _busy ? null : () => _save(skip: true), child: const Text('Skip for Now')),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text(
+              _isMother ? 'Let\'s personalize your journey.' : 'Let\'s prepare you for fatherhood!',
+              style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900, height: 1.2),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              _isMother ? 'You can change these anytime in your profile.' : 'We\'ll tailor tips to your family\'s stage.',
+              style: const TextStyle(fontSize: 15, color: AppColors.textMuted),
+            ),
+            const SizedBox(height: 20),
+            Center(
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: () => ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Photo upload will be added with Firebase Storage.')),
+                ),
+                child: Container(
+                  width: 96,
+                  height: 96,
+                  decoration: BoxDecoration(
+                    color: AppColors.lavender,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: const Color(0xFFB9A6D6), width: 2),
+                  ),
+                  child: const Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.photo_camera_rounded, color: AppColors.primaryDark),
+                      Text('Add photo',
+                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.primaryDark)),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 20),
+            LabeledField(
+              label: _isMother ? 'Mother\'s Name' : 'Father\'s Name',
+              controller: _name,
+              hint: _isMother ? 'e.g. Ana Santos' : 'e.g. Marco Santos',
+            ),
+            if (!_isMother) ...[
+              const SizedBox(height: 14),
+              LabeledField(
+                label: 'Mother\'s Full Name',
+                optional: !_link,
+                controller: _partner,
+                hint: 'e.g. Ana Santos Reyes',
+              ),
+              const SizedBox(height: 16),
+              const Text('Link to Mom\'s account?', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 4),
+              const Text(
+                'Linking fills in the due date, baby\'s name and birth date from Mom\'s account and keeps them updated.',
+                style: TextStyle(fontSize: 13, height: 1.45, color: AppColors.textMuted),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  _toggle('Link it', _link, () => setState(() => _link = true)),
+                  const SizedBox(width: 8),
+                  _toggle('Not now', !_link, () => setState(() {
+                        _link = false;
+                        _linkError = null;
+                      })),
+                ],
+              ),
+              if (_link) ...[
+                const SizedBox(height: 14),
+                LabeledField(
+                  label: 'Mother\'s Email',
+                  controller: _motherEmail,
+                  hint: 'mom@example.com',
+                  keyboardType: TextInputType.emailAddress,
+                ),
+                const SizedBox(height: 10),
+                OutlinedButton.icon(
+                  onPressed: _finding ? null : _findMother,
+                  icon: _finding
+                      ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                      : const Icon(Icons.link_rounded),
+                  label: Text(_finding ? 'Searching…' : 'Find & Link Mom\'s Account'),
+                ),
+                if (_found != null) _foundCard(_found!),
+              ],
+              if (_linkError != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(_linkError!,
+                      style: const TextStyle(color: AppColors.error, fontSize: 13, fontWeight: FontWeight.w700)),
+                ),
+            ],
+            const SizedBox(height: 16),
+            if (_isMother || !_link) ...[
+            Text(_isMother ? 'Pregnancy Status' : 'Where is your family right now?',
+                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                _pill(_isMother ? 'Currently Pregnant' : 'Mom is Pregnant', true),
+                const SizedBox(width: 8),
+                _pill(_isMother ? 'Already Gave Birth' : 'We Have a Baby', false),
+              ],
+            ),
+            const SizedBox(height: 16),
+            if (_pregnant) ...[
+              if (_isMother) ...[
+                DateField(
+                  label: 'Last Menstrual Period',
+                  optional: true,
+                  value: _lmp,
+                  lastDate: DateTime.now(),
+                  onChanged: (d) => setState(() => _lmp = d),
+                ),
+                const SizedBox(height: 14),
+              ],
+              DateField(
+                label: 'Expected Due Date',
+                optional: true,
+                value: _dueDate,
+                firstDate: DateTime.now(),
+                lastDate: DateTime.now().add(const Duration(days: 300)),
+                onChanged: (d) => setState(() => _dueDate = d),
+              ),
+              if (_isMother) ...[
+                const SizedBox(height: 14),
+                LabeledField(
+                  label: 'Current Pregnancy Week',
+                  optional: true,
+                  controller: _week,
+                  hint: '1–40',
+                  keyboardType: TextInputType.number,
+                ),
+              ],
+              const SizedBox(height: 14),
+              LabeledField(label: 'Baby\'s Name', optional: true, controller: _babyName, hint: 'If you\'ve chosen one'),
+            ] else ...[
+              LabeledField(label: 'Baby\'s Name', controller: _babyName, hint: 'e.g. Mia'),
+              const SizedBox(height: 14),
+              DateField(
+                label: 'Baby\'s Birth Date',
+                value: _birthDate,
+                lastDate: DateTime.now(),
+                onChanged: (d) => setState(() => _birthDate = d),
+              ),
+            ],
+            ],
+            const SizedBox(height: 24),
+            ElevatedButton(
+              onPressed: _busy ? null : _save,
+              child: _busy
+                  ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5))
+                  : const Text('Save & Continue'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
