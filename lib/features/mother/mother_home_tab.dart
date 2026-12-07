@@ -4,12 +4,16 @@ import 'package:provider/provider.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/date_helpers.dart';
 import '../../core/widgets/app_widgets.dart';
+import '../../core/widgets/baby_size_illustration.dart';
 import '../../data/sample/checklist_data.dart';
 import '../../data/sample/guide_data.dart';
 import '../../data/sample/pregnancy_data.dart';
+import '../../data/sample/wellness_data.dart';
 import '../../data/services/app_state.dart';
 import '../shared/article_screen.dart';
+import '../shared/baby_development_screen.dart';
 import '../shared/dashboard_widgets.dart';
+import '../shared/guide_topic_screen.dart';
 
 /// Mother's Home dashboard.
 class MotherHomeTab extends StatelessWidget {
@@ -84,14 +88,7 @@ class MotherHomeTab extends StatelessWidget {
           AppCard(
             child: Row(
               children: [
-                Container(
-                  width: 72,
-                  height: 72,
-                  decoration: const BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: RadialGradient(colors: [AppColors.yellowBg, Color(0xFFE6C66A)]),
-                  ),
-                ),
+                BabySizeIllustration(week: wk, size: 80, background: AppColors.lavender),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(
@@ -101,7 +98,7 @@ class MotherHomeTab extends StatelessWidget {
                       const SizedBox(height: 4),
                       Text(wk.baby, style: const TextStyle(fontSize: 14, height: 1.5)),
                       TextButton(
-                        onPressed: () => onOpenGrowth(0),
+                        onPressed: () => openBabyDevelopment(context),
                         style: TextButton.styleFrom(padding: EdgeInsets.zero),
                         child: const Text('Read More'),
                       ),
@@ -125,12 +122,7 @@ class MotherHomeTab extends StatelessWidget {
         const SectionTitle('Mother\'s Wellness'),
         const SizedBox(height: 10),
         MenuGrid(items: [
-          ('Nutrition', () => openArticle(context, findArticle('nutrition'))),
-          ('Rest & Sleep', () => openArticle(context, findArticle('rest'))),
-          ('Emotional Wellness', () => openArticle(context, findArticle('emotional'))),
-          ('Physical Changes', () => openArticle(context, findArticle('changes'))),
-          ('Prenatal Care', () => openArticle(context, findArticle('prenatal'))),
-          ('Healthy Lifestyle', () => openArticle(context, findArticle('lifestyle'))),
+          for (final id in wellnessIds) (wellnessTitles[id]!, () => openWellness(context, id)),
         ]),
         const SizedBox(height: 16),
 

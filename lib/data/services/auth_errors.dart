@@ -5,7 +5,7 @@ String friendlyAuthError(Object error) {
   if (error is FirebaseAuthException) {
     switch (error.code) {
       case 'email-already-in-use':
-        return 'An account already exists for this email. Try logging in instead.';
+        return 'This email is already registered. Each email can only be used for one account — try logging in instead.';
       case 'invalid-email':
         return 'That email address doesn\'t look right.';
       case 'weak-password':
@@ -14,6 +14,8 @@ String friendlyAuthError(Object error) {
       case 'wrong-password':
       case 'invalid-credential':
         return 'Incorrect email or password.';
+      case 'requires-recent-login':
+        return 'For your security, please enter your current password again.';
       case 'user-disabled':
         return 'This account has been disabled.';
       case 'too-many-requests':

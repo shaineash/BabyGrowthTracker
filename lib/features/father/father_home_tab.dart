@@ -3,12 +3,13 @@ import 'package:provider/provider.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/app_widgets.dart';
-import '../../data/models/content_models.dart';
 import '../../data/sample/checklist_data.dart';
-import '../../data/sample/guide_data.dart';
+import '../../data/sample/father_learning_data.dart';
 import '../../data/sample/pregnancy_data.dart';
+import '../../data/sample/wellness_data.dart';
 import '../../data/services/app_state.dart';
-import '../shared/article_screen.dart';
+import '../shared/baby_development_screen.dart';
+import '../shared/guide_topic_screen.dart';
 import '../shared/dashboard_widgets.dart';
 
 /// Father's Home dashboard.
@@ -24,22 +25,6 @@ class FatherHomeTab extends StatelessWidget {
   final ValueChanged<int> onOpenBaby; // 0 newborn, 1 growing, 2 recipe
   final ValueChanged<int> onOpenTasks; // 0 today, 1 prep
 
-  /// Total and checked items in the baby preparation checklist.
-  static (int, int) prepProgress(AppState app) {
-    var total = 0, done = 0;
-    for (var c = 0; c < babyPrepCategories.length; c++) {
-      for (var i = 0; i < babyPrepCategories[c].items.length; i++) {
-        total++;
-        if (app.isChecked('prep$c-$i')) done++;
-      }
-    }
-    for (var i = 0; i < app.customPrepItems.length; i++) {
-      total++;
-      if (app.isChecked('prepx-$i')) done++;
-    }
-    return (total, done);
-  }
-
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
@@ -49,23 +34,8 @@ class FatherHomeTab extends StatelessWidget {
     final wk = weekInfo(app.pregnancyWeek);
     final tasks = [...dadDailyTasks, ...app.customDailyTasks];
     final tasksDone = app.checkedCount('dad', tasks.length);
-    final (prepTotal, prepDone) = prepProgress(app);
+    final (prepTotal, prepDone) = app.prepProgress;
     final prepPct = prepTotal == 0 ? 0 : (prepDone / prepTotal * 100).round();
-
-    // A "this week" article built from the pregnancy data.
-    final weekArticle = GuideArticle(
-      id: 'week-${app.pregnancyWeek}',
-      kind: ArticleKind.learn,
-      title: 'Week ${app.pregnancyWeek}: What\'s Happening',
-      intro: wk.baby,
-      tips: [
-        'Mom may notice: ${wk.mom}',
-        wk.tip,
-        'Offer to help her rest and take on extra chores.',
-        'Talk to the baby — from about week 18 they can start to hear your voice.',
-      ],
-      reminder: 'Encourage Mom to call her provider about any worrying symptoms.',
-    );
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
@@ -78,8 +48,8 @@ class FatherHomeTab extends StatelessWidget {
           PregnancyProgressCard(
             color: AppColors.deepPurple,
             buttonLabel: 'Learn About This Week',
-            onButton: () => openArticle(context, weekArticle),
-            babyLine: wk.baby,
+            onButton: () => openBabyDevelopment(context, forFather: true),
+            babyLine: '${wk.size} — ${wk.stage}',
           )
         else
           BabyStatusCard(color: AppColors.deepPurple, onButton: () => onOpenBaby(1)),
@@ -141,34 +111,14 @@ class FatherHomeTab extends StatelessWidget {
                 CheckRow(text: tasks[i], checked: app.isChecked('dad-$i'), onChanged: (_) => app.toggleCheck('dad-$i')),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: OutlinedButton(onPressed: () => onOpenTasks(0), child: const Text('View Today\'s Tasks')),
+                child: OutlinedButton(onPressed: () => onOpenTasks(0), child: const Text('View Tasks')),
               ),
             ],
           ),
         ),
         const SizedBox(height: 16),
 
-        // Community
-        const CommunityPromoCard(
-          text: 'Swap tips with other dads and moms, ask questions, and share wins.',
-          highlight: 'Dads are asking: “What did you pack in the hospital bag?”',
-        ),
-        const SizedBox(height: 20),
-
-        // C. Father's learning guide
-        const SectionTitle('Father\'s Learning Guide'),
-        const SizedBox(height: 10),
-        MenuGrid(items: [
-          ('Understanding Pregnancy', () => openArticle(context, findArticle('learn-understanding'))),
-          ('Supporting Mom', onOpenSupport),
-          ('Preparing for Baby', () => openArticle(context, findArticle('learn-preparing'))),
-          ('Newborn Care', () => onOpenBaby(0)),
-          ('Child Development', () => onOpenBaby(1)),
-          ('Responsible Fatherhood', () => openArticle(context, findArticle('learn-fatherhood'))),
-        ]),
-        const SizedBox(height: 16),
-
-        // D. Baby preparation checklist
+        // C. Baby preparation checklist
         AppCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -185,7 +135,7 @@ class FatherHomeTab extends StatelessWidget {
                 spacing: 6,
                 runSpacing: 6,
                 children: [
-                  for (final t in ['Baby essentials', 'Clothes & diapers', 'Sleeping area', 'Hospital bag', 'Documents'])
+                  for (final t in app.prepGroups.map((g) => g.title))
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                       decoration: BoxDecoration(color: AppColors.lavender, borderRadius: BorderRadius.circular(999)),
@@ -206,30 +156,50 @@ class FatherHomeTab extends StatelessWidget {
         ),
         const SizedBox(height: 16),
 
+        // Community
+        const CommunityPromoCard(
+          text: 'Swap tips with other dads and moms, ask questions, and share wins.',
+          highlight: 'Dads are asking: “What did you pack in the hospital bag?”',
+        ),
+        const SizedBox(height: 20),
+
+        // D. Father's learning guide
+        const SectionTitle('Father\'s Learning Guide'),
+        const SizedBox(height: 10),
+        MenuGrid(items: [
+          ('Understanding Pregnancy', () => openGuideTopic(context, understandingPregnancy(app.pregnancyWeek))),
+          ('Supporting Mom', () => openGuideTopic(context, supportingMomTopic)),
+          ('Preparing for Baby', () => openGuideTopic(context, preparingForBabyTopic)),
+          ('Newborn Care', () => openGuideTopic(context, newbornCareTopic)),
+          ('Child Development', () => openGuideTopic(context, childDevelopmentTopic)),
+          ('Responsible Fatherhood', () => openGuideTopic(context, responsibleFatherhoodTopic)),
+        ]),
+        const SizedBox(height: 16),
+
         // E. Reminders
         ReminderCard(reminders: fatherReminders(app.dueDate), isFather: true),
         const SizedBox(height: 16),
 
         // F. Mom's wellness
-        const AppCard(
+        AppCard(
           color: AppColors.lavender,
           bordered: false,
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('Mom\'s Wellness',
+              const Text('Mom\'s Wellness',
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: AppColors.primaryDark)),
-              SizedBox(height: 6),
-              Text('“She may need support, patience, and understanding.”',
-                  style: TextStyle(fontSize: 14, fontStyle: FontStyle.italic, height: 1.5)),
-              SizedBox(height: 8),
-              BulletList([
-                'Ask what help she needs.',
-                'Listen without judgment.',
-                'Help her rest.',
-                'Be present.',
-                'Encourage professional care when needed.',
-              ], fontSize: 14),
+              const SizedBox(height: 6),
+              Text(
+                pregnant
+                    ? 'See what Mom needs at week ${app.pregnancyWeek} — food, sleep, feelings, body changes and checkups.'
+                    : 'She may need support, patience, and understanding.',
+                style: const TextStyle(fontSize: 14, height: 1.5),
+              ),
+              const SizedBox(height: 10),
+              MenuGrid(items: [
+                for (final id in wellnessIds) (wellnessTitles[id]!, () => openWellness(context, id)),
+              ]),
             ],
           ),
         ),

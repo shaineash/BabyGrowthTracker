@@ -16,6 +16,7 @@ class CommunityStore extends ChangeNotifier {
 
   final FirebaseFirestore _db;
   StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _sub;
+  String? _listeningUid;
 
   List<Post> _posts = [];
   List<Post> get posts => _posts;
@@ -26,10 +27,15 @@ class CommunityStore extends ChangeNotifier {
   CollectionReference<Map<String, dynamic>> _commentsRef(String postId) =>
       _postsRef.doc(postId).collection('comments');
 
-  /// Starts listening to the newest 200 posts (called when the Community opens).
-  void listen() {
-    if (_sub != null) return;
+  /// Starts listening to the newest 200 posts of ALL parents (Mom and Dad
+  /// accounts). Called when the Community opens. If a different account is
+  /// now logged in, or the last connection failed, it reconnects.
+  void listen(String uid) {
+    if (_sub != null && _listeningUid == uid && error == null) return;
+    _sub?.cancel();
+    _listeningUid = uid;
     loading = true;
+    error = null;
     notifyListeners();
     _sub = _postsRef.orderBy('createdAt', descending: true).limit(200).snapshots().listen(
       (snap) {
@@ -40,8 +46,10 @@ class CommunityStore extends ChangeNotifier {
       },
       onError: (Object e) {
         loading = false;
-        error = 'Could not load posts. Check your internet connection.';
+        error = 'Could not load posts. Check your internet connection, then tap Retry.';
         debugPrint('Community error: $e');
+        // Allow listen() to start again (e.g. from the Retry button).
+        _sub = null;
         notifyListeners();
       },
     );
@@ -51,6 +59,7 @@ class CommunityStore extends ChangeNotifier {
   Future<void> stop() async {
     await _sub?.cancel();
     _sub = null;
+    _listeningUid = null;
     _posts = [];
     notifyListeners();
   }
@@ -69,7 +78,7 @@ class CommunityStore extends ChangeNotifier {
     required String author,
     required String role,
     required String flair,
-    required String title,
+    String title = '',
     required String body,
   }) async {
     final ref = await _postsRef.add({
@@ -133,7 +142,8 @@ class CommunityStore extends ChangeNotifier {
     required String text,
   }) async {
     final batch = _db.batch();
-    batch.set(_commentsRef(postId).doc(), {
+    final ref = _commentsRef(postId).doc();
+    batch.set(ref, {
       'parentId': parentId,
       'authorId': uid,
       'author': author,
@@ -144,7 +154,30 @@ class CommunityStore extends ChangeNotifier {
       'createdAt': FieldValue.serverTimestamp(),
     });
     batch.update(_postsRef.doc(postId), {'commentCount': FieldValue.increment(1)});
+    // Remember the comment on the user's profile, so it can be removed if the
+    // profile is deleted.
+    batch.set(_db.collection('users').doc(uid), {
+      'myComments': FieldValue.arrayUnion(['$postId/${ref.id}']),
+    }, SetOptions(merge: true));
     await batch.commit();
+  }
+
+  /// Used when a profile is deleted: removes the user's posts (with their
+  /// comments) and marks the user's comments on other posts as deleted.
+  Future<void> removeUserContent(String uid, List<String> myComments) async {
+    final mine = await _postsRef.where('authorId', isEqualTo: uid).get();
+    for (final p in mine.docs) {
+      await deletePost(p.id);
+    }
+    for (final path in myComments) {
+      final parts = path.split('/');
+      if (parts.length != 2) continue;
+      try {
+        await _commentsRef(parts[0]).doc(parts[1]).update({'deleted': true, 'text': '', 'heartedBy': <String>[]});
+      } catch (_) {
+        // The post or comment may already be gone.
+      }
+    }
   }
 
   Future<void> toggleHeartComment(String postId, Comment c, String uid) {

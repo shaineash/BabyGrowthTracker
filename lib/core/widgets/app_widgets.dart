@@ -460,6 +460,7 @@ class LabeledField extends StatelessWidget {
     this.readOnly = false,
     this.onTap,
     this.autofillHints,
+    this.textCapitalization = TextCapitalization.none,
   });
 
   final String label;
@@ -473,6 +474,7 @@ class LabeledField extends StatelessWidget {
   final bool readOnly;
   final VoidCallback? onTap;
   final Iterable<String>? autofillHints;
+  final TextCapitalization textCapitalization;
 
   @override
   Widget build(BuildContext context) {
@@ -501,6 +503,7 @@ class LabeledField extends StatelessWidget {
           readOnly: readOnly,
           onTap: onTap,
           autofillHints: autofillHints,
+          textCapitalization: textCapitalization,
           decoration: InputDecoration(hintText: hint, suffixIcon: suffix),
         ),
       ],

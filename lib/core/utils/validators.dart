@@ -2,6 +2,16 @@
 class Validators {
   Validators._();
 
+  /// "juan  santos" → "Juan Santos" (first letter of each word in capitals).
+  static String capitalizeName(String value) {
+    return value
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((w) => w.isNotEmpty)
+        .map((w) => w[0].toUpperCase() + w.substring(1))
+        .join(' ');
+  }
+
   static final _emailRegex = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$');
 
   static String? required(String? value, String message) {

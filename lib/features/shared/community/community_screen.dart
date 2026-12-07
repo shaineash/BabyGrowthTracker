@@ -34,7 +34,8 @@ class _CommunityScreenState extends State<CommunityScreen> {
   @override
   void initState() {
     super.initState();
-    context.read<CommunityStore>().listen();
+    final uid = context.read<AppState>().user?.uid ?? '';
+    context.read<CommunityStore>().listen(uid);
   }
 
   @override
@@ -65,7 +66,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
     final list = store.posts.where((p) {
       if (_sort == FeedSort.mine && p.authorId != uid) return false;
       if (_flair != 'All' && p.flair != _flair) return false;
-      if (q.isNotEmpty && !'${p.title} ${p.body}'.toLowerCase().contains(q)) return false;
+      if (q.isNotEmpty && !'${p.title} ${p.body} ${p.author}'.toLowerCase().contains(q)) return false;
       return true;
     }).toList();
 
@@ -187,7 +188,12 @@ class _CommunityScreenState extends State<CommunityScreen> {
                   if (store.error != null)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 12),
-                      child: Text(store.error!, style: const TextStyle(color: AppColors.error)),
+                      child: Row(
+                        children: [
+                          Expanded(child: Text(store.error!, style: const TextStyle(color: AppColors.error))),
+                          TextButton(onPressed: () => store.listen(uid), child: const Text('Retry')),
+                        ],
+                      ),
                     ),
                   for (final p in list)
                     Padding(
@@ -241,7 +247,7 @@ class _PostCard extends StatelessWidget {
     final p = post;
     final messenger = ScaffoldMessenger.of(context);
     void open() => Navigator.of(context).push(MaterialPageRoute(builder: (_) => PostDetailScreen(postId: p.id)));
-    final excerpt = p.body.length > 130 ? '${p.body.substring(0, 127)}…' : p.body;
+    final excerpt = p.body.length > 280 ? '${p.body.substring(0, 277)}…' : p.body;
 
     return AppCard(
       padding: EdgeInsets.zero,
@@ -261,11 +267,13 @@ class _PostCard extends StatelessWidget {
                     time: DateHelpers.timeAgo(p.createdAt),
                     trailing: FlairChip(p.flair),
                   ),
-                  const SizedBox(height: 8),
-                  Text(p.title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, height: 1.3)),
+                  if (p.title.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Text(p.title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, height: 1.3)),
+                  ],
                   if (excerpt.isNotEmpty) ...[
-                    const SizedBox(height: 4),
-                    Text(excerpt, style: const TextStyle(fontSize: 14, height: 1.5, color: Color(0xFF4A3F57))),
+                    const SizedBox(height: 6),
+                    Text(excerpt, style: const TextStyle(fontSize: 15, height: 1.5)),
                   ],
                 ],
               ),

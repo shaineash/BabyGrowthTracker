@@ -41,6 +41,11 @@ class _SignUpScreenState extends State<SignUpScreen> {
     setState(() => _termsError = !_acceptTerms);
     if (!valid || !_acceptTerms) return;
 
+    // Show the names with capital first letters (e.g. "juan" → "Juan").
+    for (final c in [_first, _middle, _last]) {
+      c.text = Validators.capitalizeName(c.text);
+    }
+
     setState(() => _busy = true);
     try {
       await context.read<AppState>().signUp(
@@ -86,6 +91,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                 controller: _first,
                 hint: 'Juan',
                 autofillHints: const [AutofillHints.givenName],
+                textCapitalization: TextCapitalization.words,
                 validator: (v) => Validators.required(v, 'Please enter your first name.'),
               ),
               const SizedBox(height: 14),
@@ -95,6 +101,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                 controller: _middle,
                 hint: 'Santos',
                 autofillHints: const [AutofillHints.middleName],
+                textCapitalization: TextCapitalization.words,
               ),
               const SizedBox(height: 14),
               LabeledField(
@@ -102,6 +109,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                 controller: _last,
                 hint: 'Dela Cruz',
                 autofillHints: const [AutofillHints.familyName],
+                textCapitalization: TextCapitalization.words,
                 validator: (v) => Validators.required(v, 'Please enter your last name.'),
               ),
               const SizedBox(height: 14),

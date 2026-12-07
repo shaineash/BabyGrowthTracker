@@ -1,22 +1,51 @@
 import 'package:flutter/material.dart';
 
-/// One week (or range) of pregnancy information.
+/// Shape used to draw the "size of" fruit illustration.
+enum FruitShape { none, seed, round, oval, long, corn, leafy, pineapple, melon }
+
+/// One week of pregnancy information.
 class PregnancyWeek {
   const PregnancyWeek({
     required this.week,
+    required this.fruit,
+    required this.shape,
+    required this.color,
     required this.size,
     required this.stage,
     required this.baby,
     required this.mom,
     required this.tip,
+    this.lengthCm,
+    this.weightG,
   });
 
   final int week;
+  final String fruit;
+  final FruitShape shape;
+  final int color;
   final String size;
   final String stage;
   final String baby;
   final String mom;
   final String tip;
+
+  /// Approximate length (crown-to-rump until week 19, head-to-heel from 20).
+  final double? lengthCm;
+
+  /// Approximate weight in grams.
+  final int? weightG;
+
+  /// e.g. "≈ 25.6 cm · 300 g"
+  String get measurements {
+    final parts = <String>[];
+    if (lengthCm != null) {
+      parts.add(lengthCm! < 1 ? '≈ ${(lengthCm! * 10).toStringAsFixed(lengthCm! < 0.1 ? 1 : 0)} mm' : '≈ ${lengthCm!.toStringAsFixed(1)} cm');
+    }
+    if (weightG != null) {
+      parts.add(weightG! >= 1000 ? '${(weightG! / 1000).toStringAsFixed(1).replaceAll('.0', '')} kg' : '$weightG g');
+    }
+    return parts.join(' · ');
+  }
 }
 
 enum ArticleKind { momCare, babyCare, support, newborn, learn, info }
@@ -126,11 +155,20 @@ class Reminder {
 
 /// A notification in the notifications screen.
 class AppNotification {
-  const AppNotification({required this.id, required this.title, required this.description, required this.when});
+  const AppNotification({
+    required this.id,
+    required this.title,
+    required this.description,
+    required this.when,
+    this.setting = '',
+  });
   final String id;
   final String title;
   final String description;
   final String when;
+
+  /// Name of the Notification Settings switch that controls this reminder.
+  final String setting;
 }
 
 /// A group of baby preparation checklist items.
@@ -138,4 +176,47 @@ class PrepCategory {
   const PrepCategory(this.title, this.items);
   final String title;
   final List<String> items;
+}
+
+/// How a guide section is styled.
+enum GuideTone { info, doThis, avoid, warning, product }
+
+/// One section of a richer guide (e.g. "Foods to avoid").
+class GuideSection {
+  const GuideSection(this.title, this.items, {this.tone = GuideTone.info, this.note = ''});
+
+  final String title;
+  final List<String> items;
+  final GuideTone tone;
+  final String note;
+}
+
+/// A guide page made of several sections, with its sources.
+class GuideTopic {
+  const GuideTopic({
+    required this.id,
+    required this.title,
+    this.subtitle = '',
+    required this.intro,
+    required this.sections,
+    this.sources = const [],
+  });
+
+  final String id;
+  final String title;
+  final String subtitle;
+  final String intro;
+  final List<GuideSection> sections;
+  final List<String> sources;
+}
+
+/// A health condition the Mother can select in Healthy Lifestyle.
+class HealthCondition {
+  const HealthCondition(this.id, this.label, this.advice);
+
+  final String id;
+  final String label;
+
+  /// Lifestyle advice that is safe/allowed with this condition.
+  final List<String> advice;
 }

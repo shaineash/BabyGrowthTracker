@@ -20,7 +20,6 @@ class CreatePostScreen extends StatefulWidget {
 }
 
 class _CreatePostScreenState extends State<CreatePostScreen> {
-  final _title = TextEditingController();
   final _body = TextEditingController();
   late String _flair = widget.initialFlair;
   bool _tried = false;
@@ -28,13 +27,12 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
 
   @override
   void dispose() {
-    _title.dispose();
     _body.dispose();
     super.dispose();
   }
 
   Future<void> _submit() async {
-    if (_title.text.trim().isEmpty) {
+    if (_body.text.trim().isEmpty) {
       setState(() => _tried = true);
       return;
     }
@@ -47,7 +45,6 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
             author: me.shortName,
             role: me.roleLabel,
             flair: _flair,
-            title: _title.text,
             body: _body.text,
           );
       if (mounted) Navigator.of(context).pop(id);
@@ -61,35 +58,20 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   @override
   Widget build(BuildContext context) {
     final me = context.watch<AppState>().user;
-    final canPost = _title.text.trim().isNotEmpty && !_busy;
+    final canPost = _body.text.trim().isNotEmpty && !_busy;
 
     return Scaffold(
       body: SafeArea(
         child: Column(
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 12, 16, 8),
               child: Row(
                 children: [
-                  const BackCircleButton(),
-                  const SizedBox(width: 10),
-                  const Expanded(
+                  BackCircleButton(),
+                  SizedBox(width: 10),
+                  Expanded(
                     child: Text('Create Post', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
-                  ),
-                  SizedBox(
-                    width: 90,
-                    child: ElevatedButton(
-                      onPressed: _busy ? null : _submit,
-                      style: ElevatedButton.styleFrom(
-                        minimumSize: const Size(0, 42),
-                        backgroundColor: canPost ? AppColors.primary : AppColors.border,
-                        foregroundColor: canPost ? Colors.white : AppColors.textMuted,
-                        shape: const StadiumBorder(),
-                      ),
-                      child: _busy
-                          ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                          : const Text('Post'),
-                    ),
                   ),
                 ],
               ),
@@ -119,41 +101,22 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                     ],
                   ),
                   const SizedBox(height: 16),
-                  const Text('Title', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
-                  const SizedBox(height: 6),
-                  TextField(
-                    controller: _title,
-                    maxLength: 120,
-                    onChanged: (_) => setState(() {}),
-                    decoration: InputDecoration(
-                      hintText: 'What\'s on your mind?',
-                      errorText: _tried && _title.text.trim().isEmpty ? 'Please add a title.' : null,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  const Text.rich(
-                    TextSpan(
-                      text: 'Details',
-                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
-                      children: [
-                        TextSpan(
-                          text: ' (optional)',
-                          style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.textMuted),
-                        ),
-                      ],
-                    ),
-                  ),
+                  const Text('Description', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
                   const SizedBox(height: 6),
                   TextField(
                     controller: _body,
+                    autofocus: true,
                     minLines: 6,
-                    maxLines: 10,
+                    maxLines: 12,
                     maxLength: 2000,
-                    decoration: const InputDecoration(
-                      hintText: 'Share your story, idea, or question with other parents…',
+                    textCapitalization: TextCapitalization.sentences,
+                    onChanged: (_) => setState(() {}),
+                    decoration: InputDecoration(
+                      hintText: 'Share your thoughts, story, or question with other parents…',
+                      errorText: _tried && _body.text.trim().isEmpty ? 'Please write something to post.' : null,
                     ),
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 8),
                   const AppCard(
                     color: AppColors.yellowBg,
                     bordered: false,
@@ -161,6 +124,31 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                     child: Text(
                       'For urgent health concerns, contact your healthcare provider or go to the nearest hospital, not the community.',
                       style: TextStyle(fontSize: 13, height: 1.5),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            // Post button at the bottom-right (stays above the keyboard).
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+              child: Row(
+                children: [
+                  const Spacer(),
+                  SizedBox(
+                    width: 130,
+                    child: ElevatedButton.icon(
+                      onPressed: _busy ? null : _submit,
+                      style: ElevatedButton.styleFrom(
+                        minimumSize: const Size(0, 50),
+                        backgroundColor: canPost ? AppColors.primary : AppColors.border,
+                        foregroundColor: canPost ? Colors.white : AppColors.textMuted,
+                        shape: const StadiumBorder(),
+                      ),
+                      icon: _busy
+                          ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                          : const Icon(Icons.send_rounded, size: 20),
+                      label: const Text('Post'),
                     ),
                   ),
                 ],

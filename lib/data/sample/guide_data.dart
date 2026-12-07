@@ -185,3 +185,94 @@ GuideArticle findArticle(String id) {
   }
   return infoPages.first;
 }
+
+/// Profile → About Baby Growth Tracker.
+const aboutTopic = GuideTopic(
+  id: 'about',
+  title: 'About Baby Growth Tracker',
+  subtitle: 'Your companion from pregnancy to early childhood',
+  intro:
+      'Baby Growth Tracker is a free app for mothers and fathers. It helps you follow your pregnancy week by week, '
+      'learn how to care for yourself and your baby, and grow together as parents until your child is about 6 years old. '
+      'Everything is written in simple, everyday words so it is easy to understand.',
+  sections: [
+    GuideSection('Who it is for', [
+      'Mothers — during pregnancy and after the baby is born.',
+      'Fathers — to understand what Mom is going through and how to help.',
+      'Mom and Dad can link their accounts so Dad sees the same pregnancy week, due date and baby details.',
+    ]),
+    GuideSection('What you can do', [
+      'Follow your baby\'s growth for all 40 weeks, with a picture of the baby\'s size each week.',
+      'Read Mother\'s Wellness guides that change with your trimester: nutrition, sleep, feelings, body changes, prenatal care and healthy lifestyle.',
+      'Use daily checklists for Mom\'s care and Dad\'s tasks, and a Baby Preparation checklist you can edit.',
+      'Learn newborn care, child development milestones and parenting tips for each age.',
+      'Find healthy recipes for Mom and for little ones.',
+      'Ask questions and share experiences in the Parent Community with other moms and dads.',
+      'See your upcoming reminders under the bell icon.',
+    ], tone: GuideTone.doThis),
+    GuideSection('How your information is kept', [
+      'Your account is protected by your email and password (Firebase Authentication by Google).',
+      'Your profile and progress are saved in a secure online database so you can log in on another device.',
+      'Only you can see your profile. Linked Dads only see Mom\'s pregnancy and baby details — not her password or private notes.',
+      'You can change your password or delete your profile anytime in Profile.',
+    ]),
+    GuideSection('Where the information comes from', [
+      'World Health Organization (WHO) and UNICEF.',
+      'U.S. Centers for Disease Control and Prevention (CDC).',
+      'American College of Obstetricians and Gynecologists (ACOG) and American Academy of Pediatrics (AAP).',
+      'UK National Health Service (NHS).',
+      'Philippine Department of Health (DOH).',
+    ]),
+    GuideSection('Please remember', [
+      'This app is for learning and planning only. It does not diagnose, treat or replace your doctor, midwife or pediatrician.',
+    ], tone: GuideTone.warning),
+  ],
+);
+
+/// Profile → Medical Disclaimer.
+const disclaimerTopic = GuideTopic(
+  id: 'disclaimer',
+  title: 'Medical Disclaimer',
+  subtitle: 'Please read before using the health information',
+  intro:
+      'The information in Baby Growth Tracker is for general education only. It is based on public guidance from health '
+      'organizations such as the WHO, CDC, ACOG, AAP, NHS and the Philippine Department of Health, but it is not medical '
+      'advice and is not a substitute for professional care.',
+  sections: [
+    GuideSection('Not a replacement for your healthcare provider', [
+      'The app does not diagnose, treat, cure or prevent any illness.',
+      'Always follow the advice of your doctor, midwife, nurse or pediatrician — they know your health history.',
+      'Do not stop, start or change any medicine, vitamin, diet or exercise because of something you read in the app.',
+      'Keep going to all your prenatal and well-baby checkups, even if you feel fine.',
+    ]),
+    GuideSection('About the numbers and pictures', [
+      'Baby sizes, weights, weight-gain ranges and milestones are averages. Every pregnancy and every child is different.',
+      'The fruit pictures are simple drawings to help you imagine the size — they are not medical images.',
+      'Your ultrasound and checkups give the most accurate information about your baby.',
+    ]),
+    GuideSection('Emergencies — do not wait', [
+      'Vaginal bleeding, leaking fluid, severe belly pain or regular contractions before 37 weeks.',
+      'Severe headache, blurred vision, sudden swelling, fits (seizures) or trouble breathing.',
+      'Fever, or the baby moving much less than usual.',
+      'For a newborn: fever, trouble breathing, bluish lips, not feeding or very sleepy.',
+      'Call 911 or go to the nearest hospital right away. For a mental health crisis, call the NCMH hotline 1553.',
+    ], tone: GuideTone.warning),
+    GuideSection('Parent Community', [
+      'Posts and comments are personal experiences from other parents, not medical advice.',
+      'Information shared by other users is not checked by doctors. Ask your provider before acting on it.',
+    ]),
+    GuideSection('Limits of responsibility', [
+      'We try to keep the content accurate and up to date, but medical guidance changes over time.',
+      'The developers are not responsible for decisions made based on the app\'s content.',
+      'By using the app, you agree to use the information as a guide and to seek professional care for medical concerns.',
+    ]),
+  ],
+  sources: [
+    'World Health Organization (WHO)',
+    'Centers for Disease Control and Prevention (CDC)',
+    'American College of Obstetricians and Gynecologists (ACOG)',
+    'American Academy of Pediatrics (AAP)',
+    'National Health Service (NHS)',
+    'Department of Health (DOH) Philippines',
+  ],
+);

@@ -5,7 +5,10 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../core/utils/date_helpers.dart';
+import '../../core/utils/validators.dart';
 import '../models/family_link.dart';
+import '../models/prep_models.dart';
+import '../sample/checklist_data.dart';
 import '../models/user_profile.dart';
 
 /// Signed-in user + everything they save (checklists, bookmarks, settings).
@@ -56,9 +59,9 @@ class AppState extends ChangeNotifier {
     _resetLocal();
     _user = UserProfile(
       uid: uid,
-      firstName: firstName.trim(),
-      middleName: middleName.trim(),
-      lastName: lastName.trim(),
+      firstName: Validators.capitalizeName(firstName),
+      middleName: Validators.capitalizeName(middleName),
+      lastName: Validators.capitalizeName(lastName),
       email: email.trim(),
     );
     await cred.user!.updateDisplayName(_user!.fullName);
@@ -75,6 +78,69 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> sendPasswordReset(String email) => _auth.sendPasswordResetEmail(email: email.trim());
+
+  /// Confirms the current password (Firebase asks for a recent login
+  /// before changing the password or deleting the account).
+  Future<User> _reauthenticate(String currentPassword) async {
+    final current = _auth.currentUser;
+    if (current == null || current.email == null) {
+      throw FirebaseAuthException(code: 'requires-recent-login');
+    }
+    final cred = EmailAuthProvider.credential(email: current.email!, password: currentPassword);
+    await current.reauthenticateWithCredential(cred);
+    return current;
+  }
+
+  /// Changes the password directly in the app.
+  Future<void> changePassword({required String currentPassword, required String newPassword}) async {
+    final current = await _reauthenticate(currentPassword);
+    await current.updatePassword(newPassword);
+  }
+
+  /// Permanently deletes the account: posts and comments, the family link,
+  /// the profile document and the login. [removeContent] deletes the user's
+  /// community posts/comments (passed in from CommunityStore).
+  Future<void> deleteAccount({
+    required String password,
+    required Future<void> Function(String uid, List<String> myComments) removeContent,
+  }) async {
+    final u = _user;
+    if (u == null) return;
+    final current = await _reauthenticate(password);
+    _saveTimer?.cancel();
+
+    // 1. Community posts and comments.
+    final snap = await _doc(u.uid).get();
+    final myComments = ((snap.data()?['myComments'] as List?) ?? const []).map((e) => e.toString()).toList();
+    try {
+      await removeContent(u.uid, myComments);
+    } catch (e) {
+      debugPrint('Could not remove all community content: $e');
+    }
+
+    // 2. Family link.
+    await _familySub?.cancel();
+    _familySub = null;
+    _family = null;
+    try {
+      if (u.role == ParentRole.mother && u.email.isNotEmpty) {
+        await _familyDoc(u.email).delete();
+      } else if (u.role == ParentRole.father && u.linkedMotherEmail.isNotEmpty) {
+        await _familyDoc(u.linkedMotherEmail).set({
+          'fathers': {u.uid: FieldValue.delete()},
+        }, SetOptions(merge: true));
+      }
+    } catch (e) {
+      debugPrint('Could not remove family link: $e');
+    }
+
+    // 3. Profile, then 4. the login itself.
+    await _doc(u.uid).delete();
+    await current.delete();
+    _user = null;
+    _resetLocal();
+    notifyListeners();
+  }
 
   Future<void> logOut() async {
     _saveTimer?.cancel();
@@ -130,11 +196,13 @@ class AppState extends ChangeNotifier {
     DateTime? lmp,
     String babyName = '',
     DateTime? babyBirthDate,
+    String? photo,
   }) async {
     final u = _user;
     if (u == null) return;
-    u.displayName = displayName.trim();
-    u.partnerName = partnerName.trim();
+    if (photo != null) u.photo = photo;
+    u.displayName = Validators.capitalizeName(displayName);
+    u.partnerName = Validators.capitalizeName(partnerName);
     u.isPregnant = isPregnant;
     u.babyName = babyName.trim();
     if (babyBirthDate != null || !isPregnant) u.babyBirthDate = babyBirthDate ?? u.babyBirthDate;
@@ -266,6 +334,7 @@ class AppState extends ChangeNotifier {
         'careDone': careDone,
         'careTotal': 5,
         'careDate': _today,
+        'healthConditions': u.healthConditions,
         'updatedAt': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
     } catch (e) {
@@ -299,6 +368,7 @@ class AppState extends ChangeNotifier {
           me.dueDate = link.dueDate ?? me.dueDate;
           me.babyBirthDate = link.babyBirthDate;
           if (link.babyName.isNotEmpty) me.babyName = link.babyName;
+          me.healthConditions = ((data['healthConditions'] as List?) ?? const []).map((e) => e.toString()).toList();
         }
         notifyListeners();
       },
@@ -346,6 +416,18 @@ class AppState extends ChangeNotifier {
     if (u.role == ParentRole.mother) await _syncFamily();
   }
 
+  /// Mother's health conditions (used to filter Healthy Lifestyle advice).
+  List<String> get healthConditions => _user?.healthConditions ?? const [];
+
+  Future<void> setHealthConditions(List<String> conditions) async {
+    final u = _user;
+    if (u == null) return;
+    u.healthConditions = [...conditions];
+    notifyListeners();
+    await _doc(u.uid).set({'healthConditions': u.healthConditions}, SetOptions(merge: true));
+    if (u.role == ParentRole.mother) await _syncFamily();
+  }
+
   // ================================================================ Saved progress
 
   /// Checklist items whose keys start with these prefixes reset every day.
@@ -360,8 +442,12 @@ class AppState extends ChangeNotifier {
   final Set<String> _readNotifications = {};
   final Map<String, bool> _notificationSettings = {};
   final List<String> customDailyTasks = [];
-  final List<String> customPrepItems = [];
+  final List<String> customPrepItems = []; // old format, migrated into prepGroups
+  final List<PrepGroup> prepGroups = [];
   bool dailyReminderOn = true;
+
+  /// Daily reminder time as "HH:mm" (24-hour).
+  String reminderTime = '20:00';
 
   void _resetLocal() {
     _checks.clear();
@@ -374,8 +460,24 @@ class AppState extends ChangeNotifier {
     _notificationSettings.clear();
     customDailyTasks.clear();
     customPrepItems.clear();
+    prepGroups
+      ..clear()
+      ..addAll(_defaultPrepGroups());
     dailyReminderOn = true;
+    reminderTime = '20:00';
   }
+
+  static List<PrepGroup> _defaultPrepGroups() => [
+        for (var c = 0; c < babyPrepCategories.length; c++)
+          PrepGroup(
+            id: 'c$c',
+            title: babyPrepCategories[c].title,
+            items: [
+              for (var i = 0; i < babyPrepCategories[c].items.length; i++)
+                PrepItem(id: 'c${c}i$i', text: babyPrepCategories[c].items[i]),
+            ],
+          ),
+      ];
 
   String get _today {
     final n = DateTime.now();
@@ -404,6 +506,30 @@ class AppState extends ChangeNotifier {
     final ns = (p['notificationSettings'] as Map?)?.cast<String, dynamic>() ?? {};
     ns.forEach((k, v) => _notificationSettings[k] = v == true);
     dailyReminderOn = (p['dailyReminderOn'] as bool?) ?? true;
+    reminderTime = (p['reminderTime'] as String?) ?? '20:00';
+
+    final groups = (p['prepGroups'] as List?)?.whereType<Map>().toList();
+    if (groups != null) {
+      prepGroups
+        ..clear()
+        ..addAll(groups.map((g) => PrepGroup.fromMap(g.cast<String, dynamic>())));
+    } else {
+      // Older saves: keep ticks from "prep{c}-{i}" and custom items "prepx-{i}".
+      for (var c = 0; c < babyPrepCategories.length; c++) {
+        for (var i = 0; i < babyPrepCategories[c].items.length; i++) {
+          if (_checks.remove('prep$c-$i') == true) _checks['prep-c${c}i$i'] = true;
+        }
+      }
+      if (customPrepItems.isNotEmpty) {
+        prepGroups.add(PrepGroup(id: 'gx', title: 'My Items', items: [
+          for (var i = 0; i < customPrepItems.length; i++) PrepItem(id: 'x$i', text: customPrepItems[i]),
+        ]));
+        for (var i = 0; i < customPrepItems.length; i++) {
+          if (_checks.remove('prepx-$i') == true) _checks['prep-x$i'] = true;
+        }
+        customPrepItems.clear();
+      }
+    }
   }
 
   Map<String, dynamic> _progressMap() => {
@@ -417,8 +543,9 @@ class AppState extends ChangeNotifier {
         'readNotifications': _readNotifications.toList(),
         'notificationSettings': _notificationSettings,
         'customDailyTasks': customDailyTasks,
-        'customPrepItems': customPrepItems,
+        'prepGroups': prepGroups.map((g) => g.toMap()).toList(),
         'dailyReminderOn': dailyReminderOn,
+        'reminderTime': reminderTime,
       };
 
   Timer? _saveTimer;
@@ -471,15 +598,94 @@ class AppState extends ChangeNotifier {
     _changed();
   }
 
-  void addPrepItem(String item) {
-    if (item.trim().isEmpty) return;
-    customPrepItems.add(item.trim());
+  // ---- baby preparation checklist (editable)
+  String _newId() => DateTime.now().microsecondsSinceEpoch.toRadixString(36);
+
+  bool isPrepChecked(PrepItem item) => isChecked('prep-${item.id}');
+  void togglePrep(PrepItem item) => toggleCheck('prep-${item.id}');
+
+  /// (total, done) across all preparation items.
+  (int, int) get prepProgress {
+    var total = 0, done = 0;
+    for (final g in prepGroups) {
+      for (final i in g.items) {
+        total++;
+        if (isPrepChecked(i)) done++;
+      }
+    }
+    return (total, done);
+  }
+
+  void addPrepItem(PrepGroup group, String text) {
+    if (text.trim().isEmpty) return;
+    group.items.add(PrepItem(id: _newId(), text: text.trim()));
     _changed();
   }
 
+  void editPrepItem(PrepItem item, String text) {
+    if (text.trim().isEmpty) return;
+    item.text = text.trim();
+    _changed();
+  }
+
+  void removePrepItem(PrepGroup group, PrepItem item) {
+    group.items.remove(item);
+    _checks.remove('prep-${item.id}');
+    _changed();
+  }
+
+  void addPrepGroup(String title) {
+    if (title.trim().isEmpty) return;
+    prepGroups.add(PrepGroup(id: 'g${_newId()}', title: title.trim(), items: []));
+    _changed();
+  }
+
+  void renamePrepGroup(PrepGroup group, String title) {
+    if (title.trim().isEmpty) return;
+    group.title = title.trim();
+    _changed();
+  }
+
+  void removePrepGroup(PrepGroup group) {
+    for (final i in group.items) {
+      _checks.remove('prep-${i.id}');
+    }
+    prepGroups.remove(group);
+    _changed();
+  }
+
+  void resetPrepToDefault() {
+    _checks.removeWhere((k, _) => k.startsWith('prep-'));
+    prepGroups
+      ..clear()
+      ..addAll(_defaultPrepGroups());
+    _changed();
+  }
+
+  // ---- daily reminder (saved and shown; no phone notification)
   void toggleDailyReminder() {
     dailyReminderOn = !dailyReminderOn;
     _changed();
+  }
+
+  void setReminderTime(int hour, int minute) {
+    reminderTime = '${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}';
+    dailyReminderOn = true;
+    _changed();
+  }
+
+  (int, int) get reminderHourMinute {
+    final parts = reminderTime.split(':');
+    final h = int.tryParse(parts.first) ?? 20;
+    final m = parts.length > 1 ? int.tryParse(parts[1]) ?? 0 : 0;
+    return (h.clamp(0, 23), m.clamp(0, 59));
+  }
+
+  /// e.g. "8:00 PM"
+  String get reminderTimeLabel {
+    final (h, m) = reminderHourMinute;
+    final hour12 = h % 12 == 0 ? 12 : h % 12;
+    return '$hour12:${m.toString().padLeft(2, '0')} ${h < 12 ? 'AM' : 'PM'}';
   }
 
   /// Saves right away (used by "Save Progress" buttons).

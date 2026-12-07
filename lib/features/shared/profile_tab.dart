@@ -5,12 +5,13 @@ import '../../core/routes.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/date_helpers.dart';
 import '../../core/widgets/app_widgets.dart';
+import '../../core/widgets/profile_widgets.dart';
 import '../../data/sample/guide_data.dart';
 import '../../data/services/app_state.dart';
-import '../../data/services/auth_errors.dart';
 import '../../data/services/community_store.dart';
 import 'article_screen.dart';
-import 'baby_profile_screen.dart';
+import 'guide_topic_screen.dart';
+import 'account_dialogs.dart';
 import 'notifications_screen.dart';
 
 /// Profile & Settings tab (used by both Mother and Father dashboards).
@@ -64,11 +65,11 @@ class ProfileTab extends StatelessWidget {
           padding: const EdgeInsets.all(18),
           child: Row(
             children: [
-              CircleAvatar(
+              ProfileAvatar(
+                photo: user?.photo ?? '',
+                initial: user?.initial ?? '?',
                 radius: 32,
-                backgroundColor: isFather ? AppColors.deepPurple : AppColors.primary,
-                child: Text(user?.initial ?? '?',
-                    style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w900)),
+                color: isFather ? AppColors.deepPurple : AppColors.primary,
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -100,30 +101,12 @@ class ProfileTab extends StatelessWidget {
           padding: EdgeInsets.zero,
           child: Column(
             children: [
-              _row('Edit Profile', () => Navigator.of(context).pushNamed(setupRoute)),
-              _row('Edit Pregnancy Information', () => Navigator.of(context).pushNamed(setupRoute)),
-              _row(
-                'Edit Baby Profile',
-                () => Navigator.of(context).push(MaterialPageRoute(
-                  builder: (_) => BabyProfileScreen(isFather: isFather, onSection: onSection),
-                )),
-              ),
-              _row('Notification Settings', () => openNotifications(context, isFather: isFather)),
-              _row('Change Password', () async {
-                final messenger = ScaffoldMessenger.of(context);
-                final email = user?.email ?? '';
-                try {
-                  await app.sendPasswordReset(email);
-                  messenger.showSnackBar(
-                    SnackBar(content: Text('We sent a link to $email to change your password.')),
-                  );
-                } catch (e) {
-                  messenger.showSnackBar(SnackBar(content: Text(friendlyAuthError(e))));
-                }
-              }),
+              _row('Edit Profile', () => Navigator.of(context).pushNamed(setupRoute, arguments: 'edit')),
+              _row('Notification Settings', () => openNotificationSettings(context, isFather: isFather)),
+              _row('Change Password', () => showChangePasswordDialog(context)),
               _row('Privacy Policy', () => openArticle(context, findArticle('privacy'))),
-              _row('About Baby Growth Tracker', () => openArticle(context, findArticle('about'))),
-              _row('Medical Disclaimer', () => openArticle(context, findArticle('disclaimer')), last: true),
+              _row('About Baby Growth Tracker', () => openGuideTopic(context, aboutTopic)),
+              _row('Medical Disclaimer', () => openGuideTopic(context, disclaimerTopic), last: true),
             ],
           ),
         ),
@@ -136,6 +119,13 @@ class ProfileTab extends StatelessWidget {
             minimumSize: const Size.fromHeight(52),
           ),
           child: const Text('Log Out'),
+        ),
+        const SizedBox(height: 10),
+        TextButton.icon(
+          onPressed: () => showDeleteAccountDialog(context),
+          style: TextButton.styleFrom(foregroundColor: AppColors.error),
+          icon: const Icon(Icons.delete_forever_outlined),
+          label: const Text('Delete Profile'),
         ),
       ],
     );

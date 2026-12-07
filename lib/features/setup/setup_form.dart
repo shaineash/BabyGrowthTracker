@@ -5,6 +5,7 @@ import '../../core/routes.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/date_helpers.dart';
 import '../../core/widgets/app_widgets.dart';
+import '../../core/widgets/profile_widgets.dart';
 import '../../data/models/family_link.dart';
 import '../../data/models/user_profile.dart';
 import '../../data/services/app_state.dart';
@@ -38,6 +39,14 @@ class _SetupFormState extends State<SetupForm> {
   DateTime? _dueDate;
   DateTime? _birthDate;
   bool _busy = false;
+  String _photo = '';
+
+  // Remembers which of week / due date the user changed, so they stay in sync.
+  bool _weekEdited = false;
+  bool _dueEdited = false;
+
+  /// True when opened from Profile → Edit Profile (saving goes back to Profile).
+  bool get _editing => ModalRoute.of(context)?.settings.arguments == 'edit';
 
   bool get _isMother => widget.role == ParentRole.mother;
 
@@ -48,6 +57,14 @@ class _SetupFormState extends State<SetupForm> {
     _name = TextEditingController(text: user?.fullName ?? '');
     _partner = TextEditingController(text: user?.partnerName ?? '');
     _babyName = TextEditingController(text: user?.babyName ?? '');
+    _photo = user?.photo ?? '';
+    if (user != null && user.role != null) {
+      // Editing an existing profile: start from what is saved.
+      _pregnant = user.isPregnant;
+      if (user.pregnancyWeek != null) _week.text = '${user.pregnancyWeek}';
+      _dueDate = user.dueDate;
+      _birthDate = user.babyBirthDate;
+    }
     // Already linked? Show the current link.
     if (user != null && user.linkedMotherEmail.isNotEmpty) {
       _link = true;
@@ -76,6 +93,7 @@ class _SetupFormState extends State<SetupForm> {
     final app = context.read<AppState>();
     final nav = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
+    final editing = _editing;
     final found = _found;
     final linking = !_isMother && _link && !skip;
     if (linking && found == null) {
@@ -94,6 +112,7 @@ class _SetupFormState extends State<SetupForm> {
           dueDate: found.dueDate,
           babyName: found.babyName,
           babyBirthDate: found.babyBirthDate,
+          photo: _photo,
         );
         await app.linkToMother(found);
       } else {
@@ -102,8 +121,10 @@ class _SetupFormState extends State<SetupForm> {
           displayName: _name.text,
           partnerName: _partner.text,
           isPregnant: _pregnant,
-          pregnancyWeek: skip ? null : int.tryParse(_week.text),
-          dueDate: skip ? null : _dueDate,
+          // If only one of week / due date was changed, the other is recalculated.
+          pregnancyWeek: skip || (_dueEdited && !_weekEdited) ? null : int.tryParse(_week.text),
+          dueDate: skip || (_weekEdited && !_dueEdited) ? null : _dueDate,
+          photo: _photo,
           lmp: skip ? null : _lmp,
           babyName: _babyName.text,
           babyBirthDate: skip ? null : _birthDate,
@@ -112,6 +133,11 @@ class _SetupFormState extends State<SetupForm> {
     } catch (e) {
       if (mounted) setState(() => _busy = false);
       messenger.showSnackBar(SnackBar(content: Text(friendlyAuthError(e))));
+      return;
+    }
+    if (editing && nav.canPop()) {
+      messenger.showSnackBar(const SnackBar(content: Text('Profile saved.')));
+      nav.pop();
       return;
     }
     nav.pushNamedAndRemoveUntil(_isMother ? Routes.motherHome : Routes.fatherHome, (r) => false);
@@ -200,12 +226,15 @@ class _SetupFormState extends State<SetupForm> {
               children: [
                 const BackCircleButton(),
                 const Spacer(),
-                TextButton(onPressed: _busy ? null : () => _save(skip: true), child: const Text('Skip for Now')),
+                if (!_editing)
+                  TextButton(onPressed: _busy ? null : () => _save(skip: true), child: const Text('Skip for Now')),
               ],
             ),
             const SizedBox(height: 12),
             Text(
-              _isMother ? 'Let\'s personalize your journey.' : 'Let\'s prepare you for fatherhood!',
+              _editing
+                  ? 'Edit Profile'
+                  : (_isMother ? 'Let\'s personalize your journey.' : 'Let\'s prepare you for fatherhood!'),
               style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900, height: 1.2),
             ),
             const SizedBox(height: 4),
@@ -214,36 +243,13 @@ class _SetupFormState extends State<SetupForm> {
               style: const TextStyle(fontSize: 15, color: AppColors.textMuted),
             ),
             const SizedBox(height: 20),
-            Center(
-              child: InkWell(
-                customBorder: const CircleBorder(),
-                onTap: () => ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Photo upload will be added with Firebase Storage.')),
-                ),
-                child: Container(
-                  width: 96,
-                  height: 96,
-                  decoration: BoxDecoration(
-                    color: AppColors.lavender,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: const Color(0xFFB9A6D6), width: 2),
-                  ),
-                  child: const Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.photo_camera_rounded, color: AppColors.primaryDark),
-                      Text('Add photo',
-                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.primaryDark)),
-                    ],
-                  ),
-                ),
-              ),
-            ),
+            PhotoPickerField(photo: _photo, onChanged: (v) => setState(() => _photo = v)),
             const SizedBox(height: 20),
             LabeledField(
               label: _isMother ? 'Mother\'s Name' : 'Father\'s Name',
               controller: _name,
               hint: _isMother ? 'e.g. Ana Santos' : 'e.g. Marco Santos',
+              textCapitalization: TextCapitalization.words,
             ),
             if (!_isMother) ...[
               const SizedBox(height: 14),
@@ -252,6 +258,7 @@ class _SetupFormState extends State<SetupForm> {
                 optional: !_link,
                 controller: _partner,
                 hint: 'e.g. Ana Santos Reyes',
+                textCapitalization: TextCapitalization.words,
               ),
               const SizedBox(height: 16),
               const Text('Link to Mom\'s account?', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
@@ -326,18 +333,19 @@ class _SetupFormState extends State<SetupForm> {
                 value: _dueDate,
                 firstDate: DateTime.now(),
                 lastDate: DateTime.now().add(const Duration(days: 300)),
-                onChanged: (d) => setState(() => _dueDate = d),
+                onChanged: (d) => setState(() {
+                  _dueDate = d;
+                  _dueEdited = true;
+                }),
               ),
-              if (_isMother) ...[
-                const SizedBox(height: 14),
-                LabeledField(
-                  label: 'Current Pregnancy Week',
-                  optional: true,
-                  controller: _week,
-                  hint: '1–40',
-                  keyboardType: TextInputType.number,
-                ),
-              ],
+              const SizedBox(height: 14),
+              NumberStepperField(
+                label: 'Current Pregnancy Week',
+                optional: true,
+                controller: _week,
+                hint: 'Type or use the arrows (1–40)',
+                onChanged: () => _weekEdited = true,
+              ),
               const SizedBox(height: 14),
               LabeledField(label: 'Baby\'s Name', optional: true, controller: _babyName, hint: 'If you\'ve chosen one'),
             ] else ...[
@@ -356,7 +364,7 @@ class _SetupFormState extends State<SetupForm> {
               onPressed: _busy ? null : _save,
               child: _busy
                   ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5))
-                  : const Text('Save & Continue'),
+                  : Text(_editing ? 'Save Changes' : 'Save & Continue'),
             ),
           ],
         ),

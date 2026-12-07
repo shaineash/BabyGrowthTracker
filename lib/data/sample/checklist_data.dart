@@ -49,17 +49,17 @@ List<Reminder> fatherReminders(DateTime dueDate) {
 }
 
 const motherNotifications = <AppNotification>[
-  AppNotification(id: 'm1', title: 'Prenatal checkup soon', description: 'Your appointment is at 9:00 AM. Bring your records and questions.', when: 'Today · 8:00 AM'),
-  AppNotification(id: 'm2', title: 'Weekly update', description: 'See what your baby is doing this week in Growth.', when: 'Today · 7:00 AM'),
-  AppNotification(id: 'm3', title: 'Hydration reminder', description: 'Have you had a glass of water this hour?', when: 'Today · 10:00 AM'),
-  AppNotification(id: 'm4', title: 'Healthy habit', description: 'Check off today’s maternal care checklist.', when: 'Yesterday · 6:00 PM'),
+  AppNotification(id: 'm1', title: 'Prenatal checkup soon', description: 'Your appointment is at 9:00 AM. Bring your records and questions.', when: 'Today · 8:00 AM', setting: 'Prenatal appointments'),
+  AppNotification(id: 'm2', title: 'Weekly update', description: 'See what your baby is doing this week in Growth.', when: 'Today · 7:00 AM', setting: 'Pregnancy week updates'),
+  AppNotification(id: 'm3', title: 'Hydration reminder', description: 'Have you had a glass of water this hour?', when: 'Today · 10:00 AM', setting: 'Healthy habit reminders'),
+  AppNotification(id: 'm4', title: 'Healthy habit', description: 'Check off today’s maternal care checklist.', when: 'Yesterday · 6:00 PM', setting: 'Daily maternal care'),
 ];
 
 const fatherNotifications = <AppNotification>[
-  AppNotification(id: 'f1', title: 'Prenatal checkup soon', description: 'Plan to go with Mom to her 9:00 AM appointment.', when: 'Today · 8:00 AM'),
-  AppNotification(id: 'f2', title: 'Weekly update', description: 'Baby can hear your voice now — try talking to the bump.', when: 'Today · 7:00 AM'),
-  AppNotification(id: 'f3', title: 'Baby preparation', description: 'You’re a few items away from finishing the hospital bag.', when: 'Yesterday · 6:00 PM'),
-  AppNotification(id: 'f4', title: 'Vaccination reminder', description: 'Ask the pediatrician about baby’s vaccine schedule after birth.', when: '2 days ago'),
+  AppNotification(id: 'f1', title: 'Prenatal checkup soon', description: 'Plan to go with Mom to her 9:00 AM appointment.', when: 'Today · 8:00 AM', setting: 'Prenatal appointments'),
+  AppNotification(id: 'f2', title: 'Weekly update', description: 'Baby can hear your voice now — try talking to the bump.', when: 'Today · 7:00 AM', setting: 'Pregnancy week updates'),
+  AppNotification(id: 'f3', title: 'Baby preparation', description: 'You’re a few items away from finishing the hospital bag.', when: 'Yesterday · 6:00 PM', setting: 'Baby preparation'),
+  AppNotification(id: 'f4', title: 'Vaccination reminder', description: 'Ask the pediatrician about baby’s vaccine schedule after birth.', when: '2 days ago', setting: 'Baby checkups & vaccines'),
 ];
 
 const motherNotificationSettings = ['Prenatal appointments', 'Pregnancy week updates', 'Daily maternal care', 'Healthy habit reminders', 'Baby checkups & vaccines'];

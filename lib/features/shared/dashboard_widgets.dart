@@ -4,8 +4,9 @@ import 'package:provider/provider.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/date_helpers.dart';
 import '../../core/widgets/app_widgets.dart';
+import '../../core/widgets/baby_size_illustration.dart';
 import '../../data/models/content_models.dart';
-import '../../data/sample/checklist_data.dart';
+import '../../data/sample/pregnancy_data.dart';
 import '../../data/services/app_state.dart';
 import 'community/community_screen.dart';
 import 'notifications_screen.dart';
@@ -21,7 +22,7 @@ class DashboardHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
-    final list = isFather ? fatherNotifications : motherNotifications;
+    final list = visibleNotifications(app, isFather: isFather);
     final unread = list.where((n) => !app.isNotificationRead(n.id)).length;
 
     return Row(
@@ -296,7 +297,23 @@ class PregnancyProgressCard extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(color: Colors.white12, borderRadius: BorderRadius.circular(14)),
-              child: Text(babyLine, style: const TextStyle(color: Colors.white, fontSize: 14, height: 1.5)),
+              child: Row(
+                children: [
+                  BabySizeIllustration(week: weekInfo(week), size: 76, background: Colors.white24),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(babyLine, style: const TextStyle(color: Colors.white, fontSize: 14, height: 1.5)),
+                        if (weekInfo(week).measurements.isNotEmpty)
+                          Text(weekInfo(week).measurements,
+                              style: const TextStyle(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.w700)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
             const SizedBox(height: 12),
             ElevatedButton(

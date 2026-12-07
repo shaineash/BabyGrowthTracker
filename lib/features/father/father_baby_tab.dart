@@ -27,7 +27,7 @@ class _FatherBabyTabState extends State<FatherBabyTab> {
 
   @override
   Widget build(BuildContext context) {
-    const titles = ['Learn to Care for Your Baby', 'Growing Together', 'Healthy Recipes'];
+    const titles = ['Learn to Care for Your Baby', 'Growing', 'Healthy Recipes'];
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
       children: [
@@ -130,24 +130,10 @@ class _FatherBabyTabState extends State<FatherBabyTab> {
                 ),
               ),
               for (var i = 0; i < st.fatherActivities.length; i++)
-                Row(
-                  children: [
-                    Expanded(
-                      child: CheckRow(
-                        text: st.fatherActivities[i],
-                        checked: app.isChecked('fact$stageIndex-$i'),
-                        onChanged: (_) => app.toggleCheck('fact$stageIndex-$i'),
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: app.isFavorite('fact$stageIndex-$i') ? 'Remove from favorites' : 'Add to favorites',
-                      onPressed: () => app.toggleFavorite('fact$stageIndex-$i'),
-                      icon: Icon(
-                        app.isFavorite('fact$stageIndex-$i') ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-                        color: AppColors.primary,
-                      ),
-                    ),
-                  ],
+                CheckRow(
+                  text: st.fatherActivities[i],
+                  checked: app.isChecked('fact$stageIndex-$i'),
+                  onChanged: (_) => app.toggleCheck('fact$stageIndex-$i'),
                 ),
             ],
           ),

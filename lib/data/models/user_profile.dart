@@ -20,7 +20,9 @@ class UserProfile {
     this.pregnancyWeek,
     this.dueDate,
     this.babyBirthDate,
-  });
+    this.photo = '',
+    List<String>? healthConditions,
+  }) : healthConditions = healthConditions ?? [];
 
   final String uid;
   String firstName;
@@ -40,6 +42,12 @@ class UserProfile {
   int? pregnancyWeek;
   DateTime? dueDate;
   DateTime? babyBirthDate;
+
+  /// Profile photo as a small base64 JPEG ('' = no photo).
+  String photo;
+
+  /// Mother: health conditions chosen in Healthy Lifestyle (e.g. 'anemia').
+  List<String> healthConditions;
 
   /// "Juan Santos Dela Cruz"
   String get fullName {
@@ -81,6 +89,8 @@ class UserProfile {
         'pregnancyWeek': pregnancyWeek,
         'dueDate': dueDate == null ? null : Timestamp.fromDate(dueDate!),
         'babyBirthDate': babyBirthDate == null ? null : Timestamp.fromDate(babyBirthDate!),
+        'photo': photo,
+        'healthConditions': healthConditions,
       };
 
   factory UserProfile.fromMap(String uid, Map<String, dynamic> m) {
@@ -101,6 +111,8 @@ class UserProfile {
       pregnancyWeek: (m['pregnancyWeek'] as num?)?.toInt(),
       dueDate: date(m['dueDate']),
       babyBirthDate: date(m['babyBirthDate']),
+      photo: (m['photo'] as String?) ?? '',
+      healthConditions: ((m['healthConditions'] as List?) ?? const []).map((e) => e.toString()).toList(),
     );
   }
 }

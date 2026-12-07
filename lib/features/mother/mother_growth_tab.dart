@@ -4,8 +4,10 @@ import 'package:provider/provider.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/date_helpers.dart';
 import '../../core/widgets/app_widgets.dart';
+import '../../core/widgets/baby_size_illustration.dart';
 import '../../data/sample/pregnancy_data.dart';
 import '../../data/services/app_state.dart';
+import '../shared/baby_development_screen.dart';
 import '../shared/notifications_screen.dart';
 
 /// Growth tab: "My Pregnancy Journey" and "My Child's Growth".
@@ -49,7 +51,6 @@ class _MotherGrowthTabState extends State<MotherGrowthTab> {
     final tri = DateHelpers.trimester(week);
     final bookmarkKey = 'week-$week';
     final bookmarked = app.isBookmarked(bookmarkKey);
-    final size = 40.0 + week * 2.4;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -112,23 +113,24 @@ class _MotherGrowthTabState extends State<MotherGrowthTab> {
         ),
         const SizedBox(height: 14),
         Container(
-          height: 160,
+          padding: const EdgeInsets.symmetric(vertical: 14),
           decoration: BoxDecoration(color: AppColors.lavender, borderRadius: BorderRadius.circular(20)),
-          alignment: Alignment.center,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 300),
-            width: size,
-            height: size,
-            decoration: const BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: RadialGradient(colors: [Color(0xFFDCCBF2), AppColors.softPurple]),
-            ),
+          child: Column(
+            children: [
+              BabySizeIllustration(week: wk, size: 170, showLabel: true, labelColor: AppColors.text),
+              const SizedBox(height: 4),
+              Text(wk.size, textAlign: TextAlign.center, style: const TextStyle(fontSize: 14, color: AppColors.textMuted)),
+            ],
           ),
         ),
-        const SizedBox(height: 8),
-        Text(wk.size, textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
         const SizedBox(height: 14),
         _infoCard('Baby\'s Development', wk.baby, AppColors.primary),
+        const SizedBox(height: 10),
+        OutlinedButton.icon(
+          onPressed: () => openBabyDevelopment(context, week: week),
+          icon: const Icon(Icons.calendar_view_week_rounded),
+          label: const Text('See all 40 weeks'),
+        ),
         const SizedBox(height: 10),
         _infoCard('What Mom May Experience', wk.mom, AppColors.green),
         const SizedBox(height: 10),
