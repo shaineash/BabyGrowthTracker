@@ -8,6 +8,7 @@ import '../../../data/models/community_models.dart';
 import '../../../data/services/app_state.dart';
 import '../../../data/services/auth_errors.dart';
 import '../../../data/services/community_store.dart';
+import 'community_notifications_screen.dart';
 import 'community_widgets.dart';
 import 'create_post_screen.dart';
 import 'post_detail_screen.dart';
@@ -34,8 +35,8 @@ class _CommunityScreenState extends State<CommunityScreen> {
   @override
   void initState() {
     super.initState();
-    final uid = context.read<AppState>().user?.uid ?? '';
-    context.read<CommunityStore>().listen(uid);
+    final me = context.read<AppState>().user;
+    context.read<CommunityStore>().listen(me?.uid ?? '', name: me?.shortName, role: me?.roleLabel);
   }
 
   @override
@@ -99,6 +100,8 @@ class _CommunityScreenState extends State<CommunityScreen> {
                           ],
                         ),
                       ),
+                      const CommunityBellButton(),
+                      const SizedBox(width: 8),
                       NameAvatar(name: me?.shortName ?? ''),
                     ],
                   ),
@@ -191,7 +194,9 @@ class _CommunityScreenState extends State<CommunityScreen> {
                       child: Row(
                         children: [
                           Expanded(child: Text(store.error!, style: const TextStyle(color: AppColors.error))),
-                          TextButton(onPressed: () => store.listen(uid), child: const Text('Retry')),
+                          TextButton(
+                              onPressed: () => store.listen(uid, name: me?.shortName, role: me?.roleLabel),
+                              child: const Text('Retry')),
                         ],
                       ),
                     ),

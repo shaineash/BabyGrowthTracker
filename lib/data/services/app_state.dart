@@ -103,6 +103,7 @@ class AppState extends ChangeNotifier {
   Future<void> deleteAccount({
     required String password,
     required Future<void> Function(String uid, List<String> myComments) removeContent,
+    Future<void> Function(String uid)? clearNotifications,
   }) async {
     final u = _user;
     if (u == null) return;
@@ -132,6 +133,15 @@ class AppState extends ChangeNotifier {
       }
     } catch (e) {
       debugPrint('Could not remove family link: $e');
+    }
+
+    // Community notifications stored under the profile.
+    if (clearNotifications != null) {
+      try {
+        await clearNotifications(u.uid);
+      } catch (e) {
+        debugPrint('Could not clear notifications: $e');
+      }
     }
 
     // 3. Profile, then 4. the login itself.

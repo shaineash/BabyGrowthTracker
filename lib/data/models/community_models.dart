@@ -98,3 +98,63 @@ class Comment {
     );
   }
 }
+
+/// A Parent Community notification for the post/comment author —
+/// Firestore `users/{uid}/notifications/{id}`.
+///
+/// type: "heart" (post hearted), "heartComment" (comment hearted),
+/// "comment" (new comment on your post) or "reply" (reply to your comment).
+class CommunityNotification {
+  CommunityNotification({
+    required this.id,
+    required this.type,
+    required this.postId,
+    required this.fromUid,
+    required this.fromName,
+    required this.fromRole,
+    required this.snippet,
+    required this.createdAt,
+    required this.read,
+  });
+
+  final String id;
+  final String type;
+  final String postId;
+  final String fromUid;
+  final String fromName;
+  final String fromRole;
+  final String snippet;
+  final DateTime createdAt;
+  final bool read;
+
+  /// e.g. "Ana S. (Mom) commented on your post"
+  String get message {
+    final who = '$fromName ($fromRole)';
+    switch (type) {
+      case 'heart':
+        return '$who reacted ♥ to your post';
+      case 'heartComment':
+        return '$who reacted ♥ to your comment';
+      case 'reply':
+        return '$who replied to your comment';
+      case 'comment':
+      default:
+        return '$who commented on your post';
+    }
+  }
+
+  factory CommunityNotification.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
+    final m = doc.data() ?? {};
+    return CommunityNotification(
+      id: doc.id,
+      type: (m['type'] as String?) ?? 'comment',
+      postId: (m['postId'] as String?) ?? '',
+      fromUid: (m['fromUid'] as String?) ?? '',
+      fromName: (m['fromName'] as String?) ?? 'A parent',
+      fromRole: (m['fromRole'] as String?) ?? 'Mom',
+      snippet: (m['snippet'] as String?) ?? '',
+      createdAt: _time(m['createdAt']),
+      read: (m['read'] as bool?) ?? false,
+    );
+  }
+}

@@ -181,6 +181,7 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
       await context.read<AppState>().deleteAccount(
             password: _password.text,
             removeContent: community.removeUserContent,
+            clearNotifications: community.clearNotifications,
           );
       await community.stop();
       if (mounted) Navigator.pop(context, true);
