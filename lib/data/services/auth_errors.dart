@@ -14,6 +14,8 @@ String friendlyAuthError(Object error) {
       case 'wrong-password':
       case 'invalid-credential':
         return 'Incorrect email or password.';
+      case 'no-profile':
+        return 'No Baby Growth Tracker account was found for this email. Please sign up first.';
       case 'requires-recent-login':
         return 'For your security, please enter your current password again.';
       case 'user-disabled':

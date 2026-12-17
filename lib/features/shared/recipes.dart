@@ -1,47 +1,68 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/app_widgets.dart';
 import '../../data/models/content_models.dart';
+import '../../data/sample/child_wellness_data.dart';
 import '../../data/sample/recipe_data.dart';
+import '../../data/services/app_state.dart';
 
-/// Recipe list grouped into "For Baby" and "For Mom".
-/// Used inside the Mother's Guide tab and the Father's Baby tab.
-class RecipeList extends StatelessWidget {
+/// Recipe list with age-group chips: Infancy · Toddler · Early Child · For Mom.
+/// Used inside the Mother's Guide tab and the Father's Baby tab. Opens on the
+/// child's current age group (or Infancy during pregnancy).
+class RecipeList extends StatefulWidget {
   const RecipeList({super.key, this.query = ''});
 
   final String query;
 
   @override
+  State<RecipeList> createState() => _RecipeListState();
+}
+
+class _RecipeListState extends State<RecipeList> {
+  static const _labels = ['Infancy', 'Toddler', 'Early Child', 'For Mom'];
+  static const _ages = ['6–12 months', '1–3 years', '3–6 years', 'Healthy meals for Mom'];
+  int? _tab;
+
+  @override
   Widget build(BuildContext context) {
-    final q = query.trim().toLowerCase();
+    final app = context.watch<AppState>();
+    final pregnant = app.user?.isPregnant ?? true;
+    final tab = _tab ?? (pregnant ? 0 : childGroupOf(app.babyAgeMonths));
+    final group = tab == 3 ? -1 : tab;
+    final q = widget.query.trim().toLowerCase();
     bool matches(Recipe r) => q.isEmpty || '${r.title} ${r.description}'.toLowerCase().contains(q);
-
-    final groups = [
-      ('For Baby', recipes.where((r) => r.forBaby && matches(r)).toList()),
-      ('For Mom', recipes.where((r) => !r.forBaby && matches(r)).toList()),
-    ].where((g) => g.$2.isNotEmpty).toList();
-
-    if (groups.isEmpty) {
-      return const Padding(
-        padding: EdgeInsets.symmetric(vertical: 24),
-        child: Center(
-          child: Text('No recipes match your search.', style: TextStyle(color: AppColors.textMuted, fontSize: 15)),
-        ),
-      );
-    }
+    final list = recipes.where((r) => r.group == group && matches(r)).toList();
 
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final g in groups) ...[
-          Padding(
-            padding: const EdgeInsets.only(top: 4, bottom: 10),
-            child: Text(g.$1, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
+        SizedBox(
+          height: 44,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: _labels.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 6),
+            itemBuilder: (_, i) => ChoiceChipButton(
+              label: _labels[i],
+              selected: i == tab,
+              onTap: () => setState(() => _tab = i),
+            ),
           ),
-          for (final r in g.$2)
-            Padding(padding: const EdgeInsets.only(bottom: 10), child: _RecipeCard(recipe: r)),
-        ],
+        ),
+        const SizedBox(height: 8),
+        Text(_ages[tab], style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.textMuted)),
+        const SizedBox(height: 10),
+        if (list.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 24),
+            child: Center(
+              child: Text('No recipes match your search.', style: TextStyle(color: AppColors.textMuted, fontSize: 15)),
+            ),
+          ),
+        for (final r in list)
+          Padding(padding: const EdgeInsets.only(bottom: 10), child: _RecipeCard(recipe: r)),
       ],
     );
   }

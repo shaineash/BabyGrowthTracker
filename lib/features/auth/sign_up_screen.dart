@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -6,7 +7,9 @@ import '../../core/theme/app_colors.dart';
 import '../../core/utils/validators.dart';
 import '../../core/widgets/app_widgets.dart';
 import '../../data/services/app_state.dart';
+import '../../data/sample/guide_data.dart';
 import '../../data/services/auth_errors.dart';
+import '../shared/guide_topic_screen.dart';
 
 class SignUpScreen extends StatefulWidget {
   const SignUpScreen({super.key});
@@ -28,8 +31,15 @@ class _SignUpScreenState extends State<SignUpScreen> {
   bool _termsError = false;
   bool _busy = false;
 
+  late final TapGestureRecognizer _termsTap = TapGestureRecognizer()
+    ..onTap = () => openGuideTopic(context, termsTopic);
+  late final TapGestureRecognizer _privacyTap = TapGestureRecognizer()
+    ..onTap = () => openGuideTopic(context, privacyTopic);
+
   @override
   void dispose() {
+    _termsTap.dispose();
+    _privacyTap.dispose();
     for (final c in [_first, _middle, _last, _email, _password, _confirm]) {
       c.dispose();
     }
@@ -85,9 +95,12 @@ class _SignUpScreenState extends State<SignUpScreen> {
               const SizedBox(height: 4),
               const Text('Start your parenting journey in a few steps.',
                   style: TextStyle(fontSize: 15, color: AppColors.textMuted)),
-              const SizedBox(height: 20),
+              const SizedBox(height: 8),
+              const RequiredNote(),
+              const SizedBox(height: 16),
               LabeledField(
                 label: 'First Name',
+                required: true,
                 controller: _first,
                 hint: 'Juan',
                 autofillHints: const [AutofillHints.givenName],
@@ -106,6 +119,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
               const SizedBox(height: 14),
               LabeledField(
                 label: 'Last Name',
+                required: true,
                 controller: _last,
                 hint: 'Dela Cruz',
                 autofillHints: const [AutofillHints.familyName],
@@ -115,6 +129,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
               const SizedBox(height: 14),
               LabeledField(
                 label: 'Email Address',
+                required: true,
                 controller: _email,
                 hint: 'you@example.com',
                 keyboardType: TextInputType.emailAddress,
@@ -124,6 +139,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
               const SizedBox(height: 14),
               LabeledField(
                 label: 'Password',
+                required: true,
                 controller: _password,
                 hint: 'At least 8 characters',
                 obscure: !_showPassword,
@@ -133,6 +149,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
               const SizedBox(height: 14),
               LabeledField(
                 label: 'Confirm Password',
+                required: true,
                 controller: _confirm,
                 hint: 'Re-enter password',
                 obscure: !_showPassword,
@@ -147,7 +164,27 @@ class _SignUpScreenState extends State<SignUpScreen> {
                 }),
                 controlAffinity: ListTileControlAffinity.leading,
                 contentPadding: EdgeInsets.zero,
-                title: const Text('I agree to the Terms and Privacy Policy.', style: TextStyle(fontSize: 14)),
+                title: Text.rich(
+                  TextSpan(
+                    style: const TextStyle(fontSize: 14, height: 1.4),
+                    children: [
+                      const TextSpan(text: 'I agree to the '),
+                      TextSpan(
+                        text: 'Terms of Use',
+                        style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w800, decoration: TextDecoration.underline),
+                        recognizer: _termsTap,
+                      ),
+                      const TextSpan(text: ' and '),
+                      TextSpan(
+                        text: 'Privacy Policy',
+                        style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w800, decoration: TextDecoration.underline),
+                        recognizer: _privacyTap,
+                      ),
+                      const TextSpan(text: '.'),
+                      const TextSpan(text: ' *', style: TextStyle(color: AppColors.error, fontWeight: FontWeight.w900)),
+                    ],
+                  ),
+                ),
               ),
               if (_termsError)
                 const Text('Please accept the Terms and Privacy Policy.',

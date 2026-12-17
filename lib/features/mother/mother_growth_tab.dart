@@ -8,7 +8,7 @@ import '../../core/widgets/baby_size_illustration.dart';
 import '../../data/sample/pregnancy_data.dart';
 import '../../data/services/app_state.dart';
 import '../shared/baby_development_screen.dart';
-import '../shared/notifications_screen.dart';
+import '../shared/child_growth_view.dart';
 
 /// Growth tab: "My Pregnancy Journey" and "My Child's Growth".
 class MotherGrowthTab extends StatefulWidget {
@@ -27,6 +27,18 @@ class _MotherGrowthTabState extends State<MotherGrowthTab> {
 
   @override
   Widget build(BuildContext context) {
+    final born = !(context.watch<AppState>().user?.isPregnant ?? true);
+    if (born) {
+      // After birth: only "My Child" (no pregnancy content).
+      return ListView(
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+        children: [
+          PageHeader(title: 'My Child\'s Growth', onBack: widget.onBack),
+          const SizedBox(height: 16),
+          const ChildGrowthView(),
+        ],
+      );
+    }
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
       children: [
@@ -274,11 +286,6 @@ class _MotherGrowthTabState extends State<MotherGrowthTab> {
         _listCard('Nutrition', st.nutrition, AppColors.yellowBg, AppColors.yellowText),
         const SizedBox(height: 12),
         _listCard('Parenting Tips', st.tips, Colors.white, AppColors.green),
-        const SizedBox(height: 12),
-        OutlinedButton(
-          onPressed: () => openNotifications(context, isFather: false),
-          child: const Text('View checkup & vaccine reminders'),
-        ),
         const SizedBox(height: 12),
         const DisclaimerText(
           text:

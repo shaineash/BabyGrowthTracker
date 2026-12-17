@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/theme/app_colors.dart';
-import '../../core/utils/date_helpers.dart';
 import '../../core/widgets/app_widgets.dart';
 import '../../core/widgets/baby_size_illustration.dart';
 import '../../data/sample/checklist_data.dart';
+import '../../data/sample/child_wellness_data.dart';
 import '../../data/sample/guide_data.dart';
 import '../../data/sample/pregnancy_data.dart';
 import '../../data/sample/wellness_data.dart';
@@ -30,13 +30,14 @@ class MotherHomeTab extends StatelessWidget {
     final pregnant = user?.isPregnant ?? true;
     final name = (user?.greetingName.isNotEmpty ?? false) ? user!.greetingName : 'Mom';
     final wk = weekInfo(app.pregnancyWeek);
-    final done = app.checkedCount('momcare', momDailyCare.length);
+    final careItems = momCareItems(pregnant);
+    final done = app.checkedCount('momcare', careItems.length);
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
       children: [
         DashboardHeader(
-          title: '${DateHelpers.greeting()}, $name!',
+          title: 'Hello, $name!',
           subtitle: 'Take care of yourself and your little one today.',
           isFather: false,
         ),
@@ -54,7 +55,7 @@ class MotherHomeTab extends StatelessWidget {
           BabyStatusCard(color: AppColors.primary, onButton: () => onOpenGrowth(1)),
         const SizedBox(height: 16),
 
-        // B. Today's Maternal Care
+        // B. Today's Maternal Care (before birth) / Mom & Baby Care (after birth)
         AppCard(
           padding: const EdgeInsets.fromLTRB(8, 12, 8, 12),
           child: Column(
@@ -63,14 +64,14 @@ class MotherHomeTab extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 child: SectionTitle(
-                  'Today\'s Maternal Care',
-                  trailing: Text('$done of ${momDailyCare.length}',
+                  momCareTitle(pregnant),
+                  trailing: Text('$done of ${careItems.length}',
                       style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w800, fontSize: 13)),
                 ),
               ),
-              for (var i = 0; i < momDailyCare.length; i++)
+              for (var i = 0; i < careItems.length; i++)
                 CheckRow(
-                  text: momDailyCare[i],
+                  text: careItems[i],
                   checked: app.isChecked('momcare-$i'),
                   onChanged: (_) => app.toggleCheck('momcare-$i'),
                 ),
@@ -118,12 +119,21 @@ class MotherHomeTab extends StatelessWidget {
         ),
         const SizedBox(height: 20),
 
-        // D. Mother's Wellness
-        const SectionTitle('Mother\'s Wellness'),
-        const SizedBox(height: 10),
-        MenuGrid(items: [
-          for (final id in wellnessIds) (wellnessTitles[id]!, () => openWellness(context, id)),
-        ]),
+        // D. Mother's Wellness (pregnant) / Child Wellness (after birth)
+        if (pregnant) ...[
+          const SectionTitle('Mother\'s Wellness'),
+          const SizedBox(height: 10),
+          MenuGrid(items: [
+            for (final id in wellnessIds) (wellnessTitles[id]!, () => openWellness(context, id)),
+          ]),
+        ] else ...[
+          SectionTitle('Child Wellness', trailing: Text(childGroupShort[childGroupOf(app.babyAgeMonths)],
+              style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w800, fontSize: 13))),
+          const SizedBox(height: 10),
+          MenuGrid(items: [
+            for (final id in childWellnessIds) (childWellnessTitles[id]!, () => openChildWellness(context, id)),
+          ]),
+        ],
         const SizedBox(height: 16),
 
         // E. Partner support
@@ -154,7 +164,7 @@ class MotherHomeTab extends StatelessWidget {
         const SizedBox(height: 16),
 
         // F. Upcoming reminders
-        ReminderCard(reminders: motherReminders(), isFather: false),
+        const ReminderCard(isFather: false),
         const SizedBox(height: 16),
         const DisclaimerText(),
       ],

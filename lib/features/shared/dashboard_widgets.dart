@@ -10,6 +10,7 @@ import '../../data/sample/pregnancy_data.dart';
 import '../../data/services/app_state.dart';
 import 'community/community_screen.dart';
 import 'notifications_screen.dart';
+import 'reminder_dialog.dart';
 
 /// Greeting + Community button + Notifications bell (with unread badge).
 class DashboardHeader extends StatelessWidget {
@@ -131,24 +132,31 @@ class CommunityPromoCard extends StatelessWidget {
 
 /// "Upcoming Reminders" card.
 class ReminderCard extends StatelessWidget {
-  const ReminderCard({super.key, required this.reminders, required this.isFather});
+  const ReminderCard({super.key, required this.isFather});
 
-  final List<Reminder> reminders;
   final bool isFather;
 
   @override
   Widget build(BuildContext context) {
+    final app = context.watch<AppState>();
+    final reminders = app.upcomingReminders;
     return AppCard(
-      padding: const EdgeInsets.fromLTRB(8, 12, 8, 8),
+      padding: const EdgeInsets.fromLTRB(8, 12, 8, 12),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const Padding(
             padding: EdgeInsets.symmetric(horizontal: 8),
             child: Text('Upcoming Reminders', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
           ),
           const SizedBox(height: 4),
-          for (final r in reminders)
+          if (reminders.isEmpty)
+            const Padding(
+              padding: EdgeInsets.fromLTRB(8, 6, 8, 10),
+              child: Text('No reminders yet. Create one for checkups, vaccines or anything you don\'t want to forget.',
+                  style: TextStyle(fontSize: 14, color: AppColors.textMuted, height: 1.45)),
+            ),
+          for (final r in reminders.take(4))
             ListTile(
               onTap: () => openNotifications(context, isFather: isFather),
               contentPadding: const EdgeInsets.symmetric(horizontal: 8),
@@ -169,8 +177,34 @@ class ReminderCard extends StatelessWidget {
               ),
               title: Text(r.title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
               subtitle: Text(r.detail, style: const TextStyle(fontSize: 13, color: AppColors.textMuted)),
-              trailing: const Icon(Icons.chevron_right_rounded),
+              trailing: IconButton(
+                tooltip: 'Delete reminder',
+                icon: const Icon(Icons.delete_outline_rounded, color: AppColors.error),
+                onPressed: () => confirmDeleteReminder(context, r),
+              ),
             ),
+          if (reminders.length > 4)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: TextButton(
+                onPressed: () => openNotifications(context, isFather: isFather),
+                child: Text('See all ${reminders.length} reminders'),
+              ),
+            ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
+            child: reminders.isEmpty
+                ? ElevatedButton.icon(
+                    onPressed: () => showCreateReminderDialog(context, isFather: isFather),
+                    icon: const Icon(Icons.add_alarm_rounded),
+                    label: const Text('Create Reminders'),
+                  )
+                : OutlinedButton.icon(
+                    onPressed: () => showCreateReminderDialog(context, isFather: isFather),
+                    icon: const Icon(Icons.add_rounded),
+                    label: const Text('Add Reminder'),
+                  ),
+          ),
         ],
       ),
     );

@@ -9,6 +9,21 @@ const momDailyCare = [
   'Practice good hygiene',
 ];
 
+/// Mother's daily checklist after birth (same count as [momDailyCare]).
+const postpartumDailyCare = [
+  'Feed baby and watch for hunger cues',
+  'Do tummy time or play with baby',
+  'Eat balanced meals and drink water',
+  'Rest or nap when baby sleeps',
+  'Wash hands and keep baby\'s things clean',
+];
+
+/// The Mother's daily checklist for her current stage.
+List<String> momCareItems(bool pregnant) => pregnant ? momDailyCare : postpartumDailyCare;
+
+/// Title of the Mother's daily checklist.
+String momCareTitle(bool pregnant) => pregnant ? 'Today\'s Maternal Care' : 'Today\'s Mom & Baby Care';
+
 /// Father's "Today's Dad Checklist".
 const dadDailyTasks = [
   'Ask Mom how she is feeling',
@@ -27,26 +42,6 @@ const babyPrepCategories = <PrepCategory>[
   PrepCategory('Hospital Preparation', ['Mom’s essential items', 'Baby’s going-home clothes', 'Important documents', 'Hospital contact details', 'Transportation plan']),
   PrepCategory('Learning Preparation', ['Learn how to change diapers', 'Learn how to safely hold a newborn', 'Learn newborn bathing basics', 'Learn how to support feeding', 'Learn baby safety']),
 ];
-
-/// Sample reminders (dates are relative to today so they always look upcoming).
-List<Reminder> motherReminders() {
-  final now = DateTime.now();
-  return [
-    Reminder(title: 'Prenatal checkup', date: now.add(const Duration(days: 2)), detail: '9:00 AM'),
-    Reminder(title: 'Ultrasound appointment', date: now.add(const Duration(days: 9)), detail: '10:30 AM'),
-    Reminder(title: 'Glucose screening', date: now.add(const Duration(days: 16)), detail: '8:00 AM'),
-  ];
-}
-
-List<Reminder> fatherReminders(DateTime dueDate) {
-  final now = DateTime.now();
-  return [
-    Reminder(title: 'Prenatal checkup with Mom', date: now.add(const Duration(days: 2)), detail: '9:00 AM'),
-    Reminder(title: 'Ultrasound appointment', date: now.add(const Duration(days: 9)), detail: '10:30 AM'),
-    Reminder(title: 'Assemble the crib', date: now.add(const Duration(days: 10)), detail: 'Baby preparation task'),
-    Reminder(title: 'Estimated due date', date: dueDate, detail: 'Get the hospital bag ready'),
-  ];
-}
 
 const motherNotifications = <AppNotification>[
   AppNotification(id: 'm1', title: 'Prenatal checkup soon', description: 'Your appointment is at 9:00 AM. Bring your records and questions.', when: 'Today · 8:00 AM', setting: 'Prenatal appointments'),

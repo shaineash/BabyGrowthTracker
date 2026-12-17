@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../core/utils/date_helpers.dart';
 import '../../core/utils/validators.dart';
+import '../models/content_models.dart';
 import '../models/family_link.dart';
 import '../models/prep_models.dart';
 import '../sample/checklist_data.dart';
@@ -54,7 +55,7 @@ class AppState extends ChangeNotifier {
     required String email,
     required String password,
   }) async {
-    final cred = await _auth.createUserWithEmailAndPassword(email: email.trim(), password: password);
+    final cred = await _auth.createUserWithEmailAndPassword(email: email.trim().toLowerCase(), password: password);
     final uid = cred.user!.uid;
     _resetLocal();
     _user = UserProfile(
@@ -62,7 +63,7 @@ class AppState extends ChangeNotifier {
       firstName: Validators.capitalizeName(firstName),
       middleName: Validators.capitalizeName(middleName),
       lastName: Validators.capitalizeName(lastName),
-      email: email.trim(),
+      email: email.trim().toLowerCase(),
     );
     await cred.user!.updateDisplayName(_user!.fullName);
     await _doc(uid).set({
@@ -72,8 +73,21 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Logs in to an EXISTING account only. Firebase never creates an account
+  /// here; and if the login has no Baby Growth Tracker profile (e.g. it was
+  /// deleted), the login is refused instead of making a new profile.
   Future<void> logIn({required String email, required String password}) async {
-    final cred = await _auth.signInWithEmailAndPassword(email: email.trim(), password: password);
+    final cred = await _auth.signInWithEmailAndPassword(email: email.trim().toLowerCase(), password: password);
+    final snap = await _doc(cred.user!.uid).get();
+    if (!snap.exists) {
+      // Remove the leftover login so the email can be used to sign up again.
+      try {
+        await cred.user!.delete();
+      } catch (_) {
+        await _auth.signOut();
+      }
+      throw FirebaseAuthException(code: 'no-profile');
+    }
     await _load(cred.user!.uid, fallbackEmail: email.trim());
   }
 
@@ -169,19 +183,14 @@ class AppState extends ChangeNotifier {
     final data = snap.data();
     _resetLocal();
     if (data == null) {
-      // Account exists in Auth but has no profile yet (e.g. created in the console).
-      final name = fallbackEmail.split('@').first;
-      _user = UserProfile(
-        uid: uid,
-        firstName: name.isEmpty ? 'Parent' : name[0].toUpperCase() + name.substring(1),
-        lastName: '',
-        email: fallbackEmail,
-      );
-      await _doc(uid).set({..._user!.toMap(), 'createdAt': FieldValue.serverTimestamp()});
-    } else {
-      _user = UserProfile.fromMap(uid, data);
-      _readProgress(data);
+      // No profile for this login: never create one automatically.
+      await _auth.signOut();
+      _user = null;
+      notifyListeners();
+      throw FirebaseAuthException(code: 'no-profile');
     }
+    _user = UserProfile.fromMap(uid, data);
+    _readProgress(data);
     notifyListeners();
     if (_user?.role == ParentRole.mother) unawaited(_syncFamily());
     _listenFamily();
@@ -214,9 +223,11 @@ class AppState extends ChangeNotifier {
     u.displayName = Validators.capitalizeName(displayName);
     u.partnerName = Validators.capitalizeName(partnerName);
     u.isPregnant = isPregnant;
+    u.setupComplete = true;
     u.babyName = babyName.trim();
     if (babyBirthDate != null || !isPregnant) u.babyBirthDate = babyBirthDate ?? u.babyBirthDate;
 
+    if (lmp != null) u.lmp = lmp;
     if (isPregnant) {
       int week;
       if (pregnancyWeek != null) {
@@ -459,6 +470,15 @@ class AppState extends ChangeNotifier {
   /// Daily reminder time as "HH:mm" (24-hour).
   String reminderTime = '20:00';
 
+  /// Reminders the parent created (none are added automatically).
+  final List<Reminder> reminders = [];
+
+  /// Child's weight/height records (newest last).
+  final List<GrowthEntry> growthEntries = [];
+
+  /// 'boy', 'girl' or '' (needed for the growth reference values).
+  String babySex = '';
+
   void _resetLocal() {
     _checks.clear();
     _bookmarks.clear();
@@ -475,6 +495,9 @@ class AppState extends ChangeNotifier {
       ..addAll(_defaultPrepGroups());
     dailyReminderOn = true;
     reminderTime = '20:00';
+    reminders.clear();
+    growthEntries.clear();
+    babySex = '';
   }
 
   static List<PrepGroup> _defaultPrepGroups() => [
@@ -517,6 +540,16 @@ class AppState extends ChangeNotifier {
     ns.forEach((k, v) => _notificationSettings[k] = v == true);
     dailyReminderOn = (p['dailyReminderOn'] as bool?) ?? true;
     reminderTime = (p['reminderTime'] as String?) ?? '20:00';
+    reminders.addAll(((p['reminders'] as List?) ?? const [])
+        .whereType<Map>()
+        .map((m) => Reminder.fromMap(m.cast<String, dynamic>()))
+        .whereType<Reminder>());
+    growthEntries.addAll(((p['growth'] as List?) ?? const [])
+        .whereType<Map>()
+        .map((m) => GrowthEntry.fromMap(m.cast<String, dynamic>()))
+        .whereType<GrowthEntry>());
+    growthEntries.sort((a, b) => a.date.compareTo(b.date));
+    babySex = (p['babySex'] as String?) ?? '';
 
     final groups = (p['prepGroups'] as List?)?.whereType<Map>().toList();
     if (groups != null) {
@@ -556,6 +589,9 @@ class AppState extends ChangeNotifier {
         'prepGroups': prepGroups.map((g) => g.toMap()).toList(),
         'dailyReminderOn': dailyReminderOn,
         'reminderTime': reminderTime,
+        'reminders': reminders.map((r) => r.toMap()).toList(),
+        'growth': growthEntries.map((g) => g.toMap()).toList(),
+        'babySex': babySex,
       };
 
   Timer? _saveTimer;
@@ -670,6 +706,62 @@ class AppState extends ChangeNotifier {
       ..clear()
       ..addAll(_defaultPrepGroups());
     _changed();
+  }
+
+  // ---- reminders created by the parent
+  /// Upcoming reminders (from today on), soonest first.
+  List<Reminder> get upcomingReminders {
+    final today = DateTime.now();
+    final start = DateTime(today.year, today.month, today.day);
+    final list = reminders.where((r) => !r.date.isBefore(start)).toList()
+      ..sort((a, b) => a.date.compareTo(b.date));
+    return list;
+  }
+
+  void addReminder({required String title, required DateTime date, String note = '', String category = ''}) {
+    if (title.trim().isEmpty) return;
+    final h = date.hour % 12 == 0 ? 12 : date.hour % 12;
+    final time = '$h:${date.minute.toString().padLeft(2, '0')} ${date.hour < 12 ? 'AM' : 'PM'}';
+    reminders.add(Reminder(
+      id: _newId(),
+      title: title.trim(),
+      date: date,
+      detail: note.trim().isEmpty ? time : '$time · ${note.trim()}',
+      category: category,
+    ));
+    _changed();
+  }
+
+  void removeReminder(Reminder r) {
+    reminders.removeWhere((x) => x.id == r.id);
+    _changed();
+  }
+
+  // ---- child growth records
+  void addGrowthEntry({required DateTime date, required double weightKg, required double heightCm}) {
+    growthEntries.add(GrowthEntry(id: _newId(), date: date, weightKg: weightKg, heightCm: heightCm));
+    growthEntries.sort((a, b) => a.date.compareTo(b.date));
+    _changed();
+  }
+
+  void removeGrowthEntry(GrowthEntry e) {
+    growthEntries.removeWhere((x) => x.id == e.id);
+    _changed();
+  }
+
+  void setBabySex(String sex) {
+    babySex = sex;
+    _changed();
+  }
+
+  /// Child's age in whole months (0 if no birth date).
+  int get babyAgeMonths {
+    final b = _user?.babyBirthDate;
+    if (b == null) return 0;
+    final n = DateTime.now();
+    var m = (n.year - b.year) * 12 + n.month - b.month;
+    if (n.day < b.day) m--;
+    return m < 0 ? 0 : m;
   }
 
   // ---- daily reminder (saved and shown; no phone notification)

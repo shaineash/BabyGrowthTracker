@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 
 import '../../core/routes.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/app_widgets.dart';
 import '../../data/models/user_profile.dart';
-import '../../data/services/app_state.dart';
+import '../shared/logout.dart';
 
 class RoleSelectScreen extends StatefulWidget {
   const RoleSelectScreen({super.key});
@@ -20,26 +19,25 @@ class _RoleSelectScreenState extends State<RoleSelectScreen> {
   void _continue() {
     final role = _role;
     if (role == null) return;
-    context.read<AppState>().setRole(role);
+    // The role is saved together with the required setup details.
     Navigator.of(context).pushNamed(role == ParentRole.mother ? Routes.motherSetup : Routes.fatherSetup);
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) confirmLogOut(context);
+      },
+      child: Scaffold(
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              BackCircleButton(
-                onPressed: () async {
-                  final nav = Navigator.of(context);
-                  await context.read<AppState>().logOut();
-                  nav.pushNamedAndRemoveUntil(Routes.welcome, (r) => false);
-                },
-              ),
+              const Align(alignment: Alignment.centerLeft, child: LogOutIconButton()),
               const SizedBox(height: 16),
               const Text('How will you use Baby Growth Tracker?',
                   style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900, height: 1.2)),
@@ -71,6 +69,7 @@ class _RoleSelectScreenState extends State<RoleSelectScreen> {
           ),
         ),
       ),
+    ),
     );
   }
 }

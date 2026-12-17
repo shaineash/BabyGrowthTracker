@@ -10,6 +10,7 @@ import '../../data/models/family_link.dart';
 import '../../data/models/user_profile.dart';
 import '../../data/services/app_state.dart';
 import '../../data/services/auth_errors.dart';
+import '../shared/logout.dart';
 
 /// Shared setup form used by both Mother Setup and Father Setup.
 /// The name from Sign Up is filled in automatically.
@@ -41,6 +42,9 @@ class _SetupFormState extends State<SetupForm> {
   bool _busy = false;
   String _photo = '';
 
+  /// True after Save was tapped, so missing required fields show in red.
+  bool _tried = false;
+
   // Remembers which of week / due date the user changed, so they stay in sync.
   bool _weekEdited = false;
   bool _dueEdited = false;
@@ -63,6 +67,7 @@ class _SetupFormState extends State<SetupForm> {
       _pregnant = user.isPregnant;
       if (user.pregnancyWeek != null) _week.text = '${user.pregnancyWeek}';
       _dueDate = user.dueDate;
+      _lmp = user.lmp;
       _birthDate = user.babyBirthDate;
     }
     // Already linked? Show the current link.
@@ -81,6 +86,30 @@ class _SetupFormState extends State<SetupForm> {
     }
   }
 
+  /// Last menstrual period is required for a pregnant Mother.
+  bool get _needsLmp => _isMother && _pregnant;
+
+  /// Pregnancy week is required for a pregnant Mother, and for a Father who
+  /// is not linked to Mom's account (when linked, Mom's week is used).
+  bool get _needsWeek => _pregnant && (_isMother || !_link);
+
+  String? get _nameError => _name.text.trim().isEmpty ? 'Please enter your name.' : null;
+
+  /// After birth (and not linked): baby's name and birth date are required.
+  bool get _needsBaby => !_pregnant && (_isMother || !_link);
+
+  String? get _babyNameError => _needsBaby && _babyName.text.trim().isEmpty ? 'Please enter your baby\'s name.' : null;
+
+  String? get _birthError => _needsBaby && _birthDate == null ? 'Please select your baby\'s birth date.' : null;
+
+  String? get _lmpError => _needsLmp && _lmp == null ? 'Please select the first day of your last period.' : null;
+
+  String? get _weekError {
+    if (!_needsWeek) return null;
+    final w = int.tryParse(_week.text.trim());
+    return w == null || w < 1 || w > 40 ? 'Please enter the pregnancy week (1–40).' : null;
+  }
+
   @override
   void dispose() {
     for (final c in [_name, _partner, _babyName, _week, _motherEmail]) {
@@ -89,15 +118,20 @@ class _SetupFormState extends State<SetupForm> {
     super.dispose();
   }
 
-  Future<void> _save({bool skip = false}) async {
+  Future<void> _save() async {
     final app = context.read<AppState>();
     final nav = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final editing = _editing;
     final found = _found;
-    final linking = !_isMother && _link && !skip;
+    final linking = !_isMother && _link;
     if (linking && found == null) {
       setState(() => _linkError = 'Tap "Find & Link Mom\'s Account" first, or choose "Not now".');
+      return;
+    }
+    if (_nameError != null || _lmpError != null || _weekError != null || _babyNameError != null || _birthError != null) {
+      setState(() => _tried = true);
+      messenger.showSnackBar(const SnackBar(content: Text('Please fill in the required fields marked with *.')));
       return;
     }
     setState(() => _busy = true);
@@ -116,18 +150,18 @@ class _SetupFormState extends State<SetupForm> {
         );
         await app.linkToMother(found);
       } else {
-        if (!_isMother && !_link && !skip) await app.unlinkMother();
+        if (!_isMother && !_link) await app.unlinkMother();
         await app.saveSetup(
           displayName: _name.text,
           partnerName: _partner.text,
           isPregnant: _pregnant,
           // If only one of week / due date was changed, the other is recalculated.
-          pregnancyWeek: skip || (_dueEdited && !_weekEdited) ? null : int.tryParse(_week.text),
-          dueDate: skip || (_weekEdited && !_dueEdited) ? null : _dueDate,
+          pregnancyWeek: _dueEdited && !_weekEdited ? null : int.tryParse(_week.text),
+          dueDate: _weekEdited && !_dueEdited ? null : _dueDate,
           photo: _photo,
-          lmp: skip ? null : _lmp,
+          lmp: _lmp,
           babyName: _babyName.text,
-          babyBirthDate: skip ? null : _birthDate,
+          babyBirthDate: _birthDate,
         );
       }
     } catch (e) {
@@ -217,18 +251,20 @@ class _SetupFormState extends State<SetupForm> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return PopScope(
+      // First-time setup can't be left with the back button: log out instead.
+      canPop: _editing,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) confirmLogOut(context, message: 'Your setup is not finished yet. You can log back in anytime to continue.');
+      },
+      child: Scaffold(
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
           children: [
-            Row(
-              children: [
-                const BackCircleButton(),
-                const Spacer(),
-                if (!_editing)
-                  TextButton(onPressed: _busy ? null : () => _save(skip: true), child: const Text('Skip for Now')),
-              ],
+            Align(
+              alignment: Alignment.centerLeft,
+              child: _editing ? const BackCircleButton() : const LogOutIconButton(),
             ),
             const SizedBox(height: 12),
             Text(
@@ -242,11 +278,18 @@ class _SetupFormState extends State<SetupForm> {
               _isMother ? 'You can change these anytime in your profile.' : 'We\'ll tailor tips to your family\'s stage.',
               style: const TextStyle(fontSize: 15, color: AppColors.textMuted),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 8),
+            const RequiredNote(),
+            const SizedBox(height: 16),
             PhotoPickerField(photo: _photo, onChanged: (v) => setState(() => _photo = v)),
             const SizedBox(height: 20),
             LabeledField(
               label: _isMother ? 'Mother\'s Name' : 'Father\'s Name',
+              required: true,
+              errorText: _tried ? _nameError : null,
+              onChanged: (_) {
+                if (_tried) setState(() {});
+              },
               controller: _name,
               hint: _isMother ? 'e.g. Ana Santos' : 'e.g. Marco Santos',
               textCapitalization: TextCapitalization.words,
@@ -320,10 +363,19 @@ class _SetupFormState extends State<SetupForm> {
               if (_isMother) ...[
                 DateField(
                   label: 'Last Menstrual Period',
-                  optional: true,
+                  required: true,
                   value: _lmp,
+                  firstDate: DateTime.now().subtract(const Duration(days: 300)),
                   lastDate: DateTime.now(),
-                  onChanged: (d) => setState(() => _lmp = d),
+                  errorText: _tried ? _lmpError : null,
+                  onChanged: (d) => setState(() {
+                    _lmp = d;
+                    // Fill in the week from the period date if it wasn't typed.
+                    if (!_weekEdited || _week.text.trim().isEmpty) {
+                      _week.text = '${DateHelpers.weekFromLmp(d)}';
+                      _weekEdited = true;
+                    }
+                  }),
                 ),
                 const SizedBox(height: 14),
               ],
@@ -341,18 +393,31 @@ class _SetupFormState extends State<SetupForm> {
               const SizedBox(height: 14),
               NumberStepperField(
                 label: 'Current Pregnancy Week',
-                optional: true,
+                required: true,
                 controller: _week,
                 hint: 'Type or use the arrows (1–40)',
-                onChanged: () => _weekEdited = true,
+                errorText: _tried ? _weekError : null,
+                onChanged: () => setState(() => _weekEdited = true),
               ),
               const SizedBox(height: 14),
               LabeledField(label: 'Baby\'s Name', optional: true, controller: _babyName, hint: 'If you\'ve chosen one'),
             ] else ...[
-              LabeledField(label: 'Baby\'s Name', controller: _babyName, hint: 'e.g. Mia'),
+              LabeledField(
+                label: 'Baby\'s Name',
+                required: true,
+                controller: _babyName,
+                hint: 'e.g. Mia',
+                textCapitalization: TextCapitalization.words,
+                errorText: _tried ? _babyNameError : null,
+                onChanged: (_) {
+                  if (_tried) setState(() {});
+                },
+              ),
               const SizedBox(height: 14),
               DateField(
                 label: 'Baby\'s Birth Date',
+                required: true,
+                errorText: _tried ? _birthError : null,
                 value: _birthDate,
                 lastDate: DateTime.now(),
                 onChanged: (d) => setState(() => _birthDate = d),
@@ -369,6 +434,7 @@ class _SetupFormState extends State<SetupForm> {
           ],
         ),
       ),
+    ),
     );
   }
 }

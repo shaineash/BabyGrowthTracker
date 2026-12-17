@@ -461,12 +461,22 @@ class LabeledField extends StatelessWidget {
     this.onTap,
     this.autofillHints,
     this.textCapitalization = TextCapitalization.none,
+    this.required = false,
+    this.errorText,
+    this.onChanged,
   });
 
   final String label;
   final TextEditingController controller;
+
+  /// Shown in red under the field (for checks done outside a Form).
+  final String? errorText;
+  final ValueChanged<String>? onChanged;
   final String? hint;
   final bool optional;
+
+  /// Shows a red * after the label.
+  final bool required;
   final String? Function(String?)? validator;
   final TextInputType? keyboardType;
   final bool obscure;
@@ -486,6 +496,7 @@ class LabeledField extends StatelessWidget {
             text: label,
             style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
             children: [
+              if (required) requiredMark,
               if (optional)
                 const TextSpan(
                   text: ' (optional)',
@@ -504,9 +515,34 @@ class LabeledField extends StatelessWidget {
           onTap: onTap,
           autofillHints: autofillHints,
           textCapitalization: textCapitalization,
-          decoration: InputDecoration(hintText: hint, suffixIcon: suffix),
+          onChanged: onChanged,
+          decoration: InputDecoration(hintText: hint, suffixIcon: suffix, errorText: errorText),
         ),
       ],
+    );
+  }
+}
+
+/// Red asterisk shown after the label of a required field.
+const requiredMark = TextSpan(
+  text: ' *',
+  style: TextStyle(color: AppColors.error, fontWeight: FontWeight.w900),
+);
+
+/// "* Required" note shown at the top of forms.
+class RequiredNote extends StatelessWidget {
+  const RequiredNote({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const Text.rich(
+      TextSpan(
+        children: [
+          TextSpan(text: '*', style: TextStyle(color: AppColors.error, fontWeight: FontWeight.w900)),
+          TextSpan(text: ' Required field'),
+        ],
+      ),
+      style: TextStyle(fontSize: 13, color: AppColors.textMuted, fontWeight: FontWeight.w700),
     );
   }
 }
@@ -519,6 +555,8 @@ class DateField extends StatelessWidget {
     required this.value,
     required this.onChanged,
     this.optional = false,
+    this.required = false,
+    this.errorText,
     this.firstDate,
     this.lastDate,
   });
@@ -527,6 +565,12 @@ class DateField extends StatelessWidget {
   final DateTime? value;
   final ValueChanged<DateTime> onChanged;
   final bool optional;
+
+  /// Shows a red * after the label.
+  final bool required;
+
+  /// Shown in red under the field (e.g. when a required date is missing).
+  final String? errorText;
   final DateTime? firstDate;
   final DateTime? lastDate;
 
@@ -541,6 +585,7 @@ class DateField extends StatelessWidget {
             text: label,
             style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
             children: [
+              if (required) requiredMark,
               if (optional)
                 const TextSpan(
                   text: ' (optional)',
@@ -568,7 +613,10 @@ class DateField extends StatelessWidget {
             if (picked != null) onChanged(picked);
           },
           child: InputDecorator(
-            decoration: const InputDecoration(suffixIcon: Icon(Icons.calendar_today_rounded, size: 20)),
+            decoration: InputDecoration(
+              suffixIcon: const Icon(Icons.calendar_today_rounded, size: 20),
+              errorText: errorText,
+            ),
             child: Text(
               text,
               style: TextStyle(fontSize: 16, color: value == null ? AppColors.textSubtle : AppColors.text),

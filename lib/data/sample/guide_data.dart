@@ -178,7 +178,7 @@ const infoPages = <GuideArticle>[
 ];
 
 GuideArticle findArticle(String id) {
-  for (final list in [momCareGuides, babyCareGuides, supportGuides, newbornGuides, learnGuides, infoPages]) {
+  for (final list in [momCareGuides, postpartumGuides, babyCareGuides, toddlerCareGuides, childCareGuides, supportGuides, newbornGuides, learnGuides, infoPages]) {
     for (final a in list) {
       if (a.id == id) return a;
     }
@@ -276,3 +276,268 @@ const disclaimerTopic = GuideTopic(
     'Department of Health (DOH) Philippines',
   ],
 );
+
+/// Sign up / Profile → Terms of Use.
+const termsTopic = GuideTopic(
+  id: 'terms',
+  title: 'Terms of Use',
+  subtitle: 'Please read before creating an account',
+  intro:
+      'These Terms explain the rules for using Baby Growth Tracker. By creating an account, you agree to them. '
+      'If you do not agree, please do not use the app.',
+  sections: [
+    GuideSection('1. What the app is for', [
+      'Baby Growth Tracker is a free educational app for mothers and fathers, from pregnancy until the child is about 6 years old.',
+      'It gives general health and parenting information, checklists, reminders, a growth tracker and a parent community.',
+      'It is NOT a medical service. It does not diagnose, treat or replace a doctor, midwife, nurse or pediatrician.',
+    ]),
+    GuideSection('2. Who can use it', [
+      'You must be at least 18 years old, or have the consent of a parent or guardian.',
+      'You create the account for yourself as a parent or parent-to-be. One email address can only be used for one account.',
+    ]),
+    GuideSection('3. Your account', [
+      'Give true and current information when you sign up.',
+      'Keep your password private. You are responsible for what happens in your account.',
+      'Tell us right away if you think someone else used your account, and change your password.',
+      'You can delete your account anytime in Profile → Delete Profile.',
+    ]),
+    GuideSection('4. Health information', [
+      'All content is general information based on public guidance from the WHO, CDC, ACOG, AAP, NHS and the Philippine Department of Health.',
+      'Growth, BMI and milestone results are screening estimates only. Always confirm with your child\'s pediatrician.',
+      'In an emergency, call 911 or go to the nearest hospital. Do not wait for the app.',
+    ], tone: GuideTone.warning),
+    GuideSection('5. Parent Community rules', [
+      'Be kind and respectful. No bullying, hate speech, threats or harassment.',
+      'Do not post private information about other people, including photos or names of other people\'s children.',
+      'Do not post false medical claims, advertisements, scams or illegal content.',
+      'Posts are personal experiences, not medical advice.',
+      'We may remove posts or accounts that break these rules.',
+    ]),
+    GuideSection('6. Your content', [
+      'You own what you post. By posting, you allow other app users to see it inside the app.',
+      'When you delete a post, comment or your account, it is removed from the app.',
+    ]),
+    GuideSection('7. Limits of responsibility', [
+      'The app is provided "as is". We try to keep it accurate and available, but we cannot promise it will always be error-free.',
+      'The developers are not responsible for decisions made based only on the app\'s content.',
+    ]),
+    GuideSection('8. Changes and contact', [
+      'We may update these Terms. Big changes will be announced in the app.',
+      'These Terms follow the laws of the Republic of the Philippines.',
+      'Questions? Contact the developer through the app\'s project page.',
+    ]),
+  ],
+  sources: [
+    'Republic Act No. 10173 — Data Privacy Act of 2012 (Philippines)',
+    'Republic Act No. 10175 — Cybercrime Prevention Act of 2012 (Philippines)',
+    'World Health Organization (WHO); Department of Health (DOH) Philippines',
+  ],
+);
+
+/// Sign up / Profile → Privacy Policy.
+const privacyTopic = GuideTopic(
+  id: 'privacy',
+  title: 'Privacy Policy',
+  subtitle: 'How your information is collected and protected',
+  intro:
+      'Your privacy matters. This policy explains what information Baby Growth Tracker collects, why, and your rights '
+      'under the Philippine Data Privacy Act of 2012 (Republic Act No. 10173).',
+  sections: [
+    GuideSection('Information we collect', [
+      'Account details: first, middle and last name, email address and password (the password is handled by Firebase Authentication and never stored in readable form).',
+      'Profile details you enter: role (Mother or Father), profile photo, pregnancy week, due date, last menstrual period, baby\'s name, birth date and sex.',
+      'Health details you choose to enter: health conditions in Healthy Lifestyle, and your child\'s weight and height records.',
+      'App activity: checklists, bookmarks, reminders, settings, and your Parent Community posts, comments and reactions.',
+    ]),
+    GuideSection('Why we use it', [
+      'To show content that fits your pregnancy week or your child\'s age.',
+      'To save your progress so it is there when you log in again.',
+      'To link a Father\'s account to the Mother\'s account when both agree.',
+      'To run the Parent Community and send you notifications about reactions and replies.',
+      'We do NOT sell your information and do NOT use it for advertising.',
+    ]),
+    GuideSection('Who can see it', [
+      'Only you can see your profile, health details and progress.',
+      'A linked Father can see the Mother\'s pregnancy week, due date, baby details, health-condition choices and daily care progress — nothing else.',
+      'Community posts and comments are visible to all app users, with your short name and role (Mom or Dad).',
+    ]),
+    GuideSection('How it is stored and protected', [
+      'Data is stored in Google Firebase (Authentication and Cloud Firestore), which encrypts data in transit and at rest.',
+      'Security rules allow each user to read and change only their own information.',
+      'Data may be stored on Google servers outside the Philippines.',
+    ]),
+    GuideSection('Your rights (Data Privacy Act)', [
+      'Be informed about how your data is used.',
+      'Access and correct your information anytime in Profile → Edit Profile.',
+      'Object to processing or withdraw consent by deleting your account.',
+      'Erasure: Profile → Delete Profile permanently removes your account, profile, progress, posts, comments, notifications and family link.',
+      'File a complaint with the National Privacy Commission (privacy.gov.ph) if you think your rights were violated.',
+    ], tone: GuideTone.doThis),
+    GuideSection('Children\'s information', [
+      'The app is used by parents. Information about a child (name, birth date, growth) is entered and controlled by the parent.',
+      'Please do not post your child\'s full name, photos or location in the Parent Community.',
+    ], tone: GuideTone.warning),
+    GuideSection('How long we keep it', [
+      'We keep your information while your account is active.',
+      'When you delete your account, your information is deleted from the app\'s database.',
+    ]),
+  ],
+  sources: [
+    'Republic Act No. 10173 — Data Privacy Act of 2012 and its Implementing Rules and Regulations',
+    'National Privacy Commission (NPC) Philippines — privacy.gov.ph',
+    'Google Firebase — Privacy and Security documentation',
+  ],
+);
+
+/// "Taking Care of Mom" after the baby is born (postpartum self-care).
+/// Based on WHO postnatal care recommendations (2022), ACOG, NHS and DOH.
+const postpartumGuides = <GuideArticle>[
+  GuideArticle(id: 'pp-recovery', kind: ArticleKind.momCare, title: 'Healing After Birth', subtitle: 'The first 6 weeks',
+      intro: 'Your body needs about 6 weeks or more to heal after giving birth, whether you had a vaginal birth or a cesarean section.',
+      tips: [
+        'Bleeding (lochia) is heavy at first, then becomes lighter and pinkish to white over 4–6 weeks. Use pads, not tampons.',
+        'For stitches or tears: keep the area clean, rinse with warm water after using the toilet, and pat dry.',
+        'After a C-section: keep the wound clean and dry, support your belly when coughing, and avoid lifting anything heavier than your baby.',
+        'Walk a little every day to help healing and prevent blood clots.',
+      ],
+      reminder: 'Soaking a pad in an hour, large clots, or a bad-smelling discharge needs a call to your provider right away.'),
+  GuideArticle(id: 'pp-checkups', kind: ArticleKind.momCare, title: 'Postnatal Checkups', subtitle: 'Care for you, not just baby',
+      intro: 'WHO recommends at least four postnatal checkups for mother and baby: within 24 hours, on day 2–3, on day 7–14, and at 6 weeks after birth.',
+      tips: [
+        'Your provider checks bleeding, blood pressure, wound healing, breasts, mood and family planning.',
+        'Bring your Mother and Child Book and a list of questions.',
+        'Ask about iron and folic acid — many mothers continue them for 3 months after birth.',
+        'Tell your provider about pain, fever, leaking urine or sadness, even if it feels small.',
+      ],
+      reminder: 'Your 6-week checkup is important even if you feel well.'),
+  GuideArticle(id: 'pp-breastcare', kind: ArticleKind.momCare, title: 'Breast Care', subtitle: 'Comfortable breastfeeding',
+      intro: 'Breastfeeding should not hurt for long. A good latch prevents most problems.',
+      tips: [
+        'Sore nipples: check the latch — baby\'s mouth should cover much of the areola, not just the nipple.',
+        'Let a few drops of breast milk dry on the nipples after feeding.',
+        'Full, hard breasts (engorgement): feed often, use a warm compress before and a cool compress after feeding.',
+        'Wear a comfortable, supportive bra without underwire.',
+      ],
+      reminder: 'A painful red area on the breast with fever (mastitis) needs a provider — keep breastfeeding while you get help.'),
+  GuideArticle(id: 'pp-nutrition', kind: ArticleKind.momCare, title: 'Eating Well After Birth', subtitle: 'Food for healing and breastfeeding',
+      intro: 'Healthy meals help you heal and keep your energy up. Breastfeeding mothers need about 330–400 extra calories a day.',
+      tips: [
+        'Eat a variety: rice or grains, vegetables (malunggay, kangkong), fruits, fish, eggs, beans and lean meat.',
+        'Drink a glass of water each time you breastfeed.',
+        'Use iodized salt, and eat iron-rich foods to rebuild blood lost at birth.',
+        'Keep easy snacks nearby: fruit, boiled eggs, nuts, whole-grain crackers.',
+      ],
+      reminder: 'Limit coffee to about 2 cups a day and avoid alcohol while breastfeeding.'),
+  GuideArticle(id: 'pp-rest', kind: ArticleKind.momCare, title: 'Rest and Sleep', subtitle: 'When baby wakes at night',
+      intro: 'Newborns wake often, so tiredness is normal. Rest is part of your recovery.',
+      tips: [
+        'Sleep or rest when your baby sleeps.',
+        'Let your partner or family help with diaper changes, burping and chores.',
+        'Limit visitors in the first weeks if you feel tired.',
+        'Keep night feedings calm and dim so you both fall back asleep faster.',
+      ],
+      reminder: 'Never sleep with baby on a sofa or armchair — put baby back in the crib if you feel sleepy.'),
+  GuideArticle(id: 'pp-emotional', kind: ArticleKind.momCare, title: 'Your Feelings After Birth', subtitle: 'Baby blues and postpartum depression',
+      intro: 'Up to 8 in 10 mothers get the "baby blues" — crying, worry and mood swings in the first 2 weeks. If these feelings last longer or get worse, it may be postpartum depression, which is common and treatable.',
+      tips: [
+        'Talk about your feelings with your partner, family or a friend.',
+        'Accept help and take short breaks for yourself.',
+        'Get some sunlight and gentle exercise.',
+        'Signs to get help: sadness or anxiety for more than 2 weeks, not enjoying anything, trouble bonding with baby, or thoughts of harming yourself or the baby.',
+      ],
+      reminder: 'Need someone to talk to now? Call the NCMH Crisis Hotline 1553, or 911 in an emergency.'),
+  GuideArticle(id: 'pp-body', kind: ArticleKind.momCare, title: 'Body Changes and Exercise', subtitle: 'Getting active again',
+      intro: 'Your belly, breasts, skin and hair keep changing for months after birth. Be patient with your body.',
+      tips: [
+        'Start pelvic floor (Kegel) exercises soon after birth to help with leaking urine.',
+        'Begin gentle walking when you feel ready; most mothers can return to regular exercise after the 6-week checkup.',
+        'Hair shedding around 3–4 months after birth is normal and temporary.',
+        'Aim for 150 minutes of moderate activity a week when your provider says it is safe.',
+      ],
+      reminder: 'After a C-section, ask your provider before doing sit-ups or lifting heavy things.'),
+  GuideArticle(id: 'pp-family', kind: ArticleKind.momCare, title: 'Family Planning', subtitle: 'Spacing your next pregnancy',
+      intro: 'You can get pregnant again before your period returns. WHO advises waiting at least 2 years after a birth before the next pregnancy for the health of mother and baby.',
+      tips: [
+        'Talk with your provider about family planning at your postnatal checkup.',
+        'Many methods are safe while breastfeeding.',
+        'Free family planning services are available at health centers.',
+      ],
+      reminder: 'Exclusive breastfeeding only prevents pregnancy in specific conditions (LAM) — ask your provider.'),
+  GuideArticle(id: 'pp-warning', kind: ArticleKind.momCare, title: 'Warning Signs After Birth', subtitle: 'When to get help right away',
+      intro: 'Most mothers recover well, but some problems after birth are emergencies.',
+      tips: [
+        'Heavy bleeding (soaking a pad in an hour) or large clots.',
+        'Fever, chills, or bad-smelling discharge.',
+        'Severe headache, blurred vision, or high blood pressure.',
+        'Chest pain, trouble breathing, or a painful, swollen leg.',
+        'Thoughts of harming yourself or your baby.',
+      ],
+      reminder: 'Go to the nearest hospital or call 911 if you have any of these signs.'),
+];
+
+/// "Learn How to Care for Your Baby" — Toddler (1–3 years).
+const toddlerCareGuides = <GuideArticle>[
+  GuideArticle(id: 'td-food', kind: ArticleKind.babyCare, title: 'Family Foods', subtitle: 'From mashed food to family meals',
+      intro: 'From 1 year, toddlers can eat the same healthy food as the family, cut small and soft.',
+      tips: ['Offer 3 meals and 2 healthy snacks a day.', 'Let your toddler feed themselves with fingers and a spoon.', 'Serve water instead of sweet drinks.'],
+      reminder: 'Cut grapes, hotdogs and round foods lengthwise to prevent choking.'),
+  GuideArticle(id: 'td-toilet', kind: ArticleKind.babyCare, title: 'Toilet Training', subtitle: 'When and how to start',
+      intro: 'Most children are ready between 18 months and 3 years. Signs: staying dry for 2 hours, telling you when the diaper is wet, interest in the toilet.',
+      tips: ['Use a potty or toilet seat at regular times (after meals, before bath).', 'Praise every try, even without success.', 'Dress your toddler in clothes that are easy to remove.'],
+      reminder: 'Accidents are normal — never punish them.'),
+  GuideArticle(id: 'td-teeth', kind: ArticleKind.babyCare, title: 'Teeth Care', subtitle: 'Healthy first teeth',
+      intro: 'Baby teeth hold space for adult teeth and help with eating and speaking.',
+      tips: ['Brush twice a day with a rice-grain smear of fluoride toothpaste.', 'Avoid bedtime bottles of milk or juice.', 'Visit the dentist by age 1, then every 6 months.'],
+      reminder: 'White or brown spots on teeth can be early tooth decay — see a dentist.'),
+  GuideArticle(id: 'td-tantrums', kind: ArticleKind.babyCare, title: 'Tantrums', subtitle: 'Staying calm together',
+      intro: 'Tantrums are a normal part of learning to handle big feelings.',
+      tips: ['Stay calm and keep your toddler safe.', 'Name the feeling: "You are angry because we have to go home."', 'Praise calm behavior and offer simple choices to prevent tantrums.'],
+      reminder: 'Never hit or shake a child. If you feel overwhelmed, take a short break while your child is safe.'),
+  GuideArticle(id: 'td-sleep', kind: ArticleKind.babyCare, title: 'Sleep Routines', subtitle: '11–14 hours a day',
+      intro: 'A regular bedtime routine helps toddlers fall asleep more easily.',
+      tips: ['Keep the same bedtime every night.', 'Use a short routine: bath, brush teeth, story, lights off.', 'Avoid screens 1 hour before bed.'],
+      reminder: 'Loud snoring or pauses in breathing during sleep should be checked by a doctor.'),
+  GuideArticle(id: 'td-talk', kind: ArticleKind.babyCare, title: 'Talking and Reading', subtitle: 'Building language',
+      intro: 'Toddlers learn words by hearing you talk, sing and read every day.',
+      tips: ['Read picture books together daily.', 'Describe what you are doing: "I am washing the plate."', 'Answer your toddler\'s sounds and words as if having a conversation.'],
+      reminder: 'Talk to the pediatrician if your child has fewer than 6 words at 18 months or no 2-word phrases by 2 years.'),
+  GuideArticle(id: 'td-safety', kind: ArticleKind.babyCare, title: 'Child-proofing', subtitle: 'A safe home for explorers',
+      intro: 'Toddlers climb and explore everything, so most injuries happen at home.',
+      tips: ['Lock away medicines, cleaning products and kerosene.', 'Cover outlets and secure heavy furniture to the wall.', 'Never leave a toddler alone near water, even a bucket.'],
+      reminder: 'Keep emergency numbers (911 and your nearest hospital) on your phone.'),
+];
+
+/// "Learn How to Care for Your Baby" — Early childhood (3–6 years).
+const childCareGuides = <GuideArticle>[
+  GuideArticle(id: 'ec-eating', kind: ArticleKind.babyCare, title: 'Healthy Eating', subtitle: 'Building good food habits',
+      intro: 'Young children copy what the family eats. Healthy habits now last a lifetime.',
+      tips: ['Follow Pinggang Pinoy: half vegetables and fruit, a quarter rice, a quarter protein.', 'Give a healthy breakfast and baon.', 'Offer water and milk instead of soft drinks.'],
+      reminder: 'Limit junk food, sweets and instant noodles.'),
+  GuideArticle(id: 'ec-hygiene', kind: ArticleKind.babyCare, title: 'Hygiene Habits', subtitle: 'Doing it on their own',
+      intro: 'At this age children can learn to wash hands, brush teeth and bathe with your help.',
+      tips: ['Teach handwashing with soap for 20 seconds.', 'Brush twice a day with a pea-sized amount of fluoride toothpaste.', 'Teach covering coughs and sneezes with the elbow.'],
+      reminder: 'Visit the dentist every 6 months.'),
+  GuideArticle(id: 'ec-screens', kind: ArticleKind.babyCare, title: 'Screen Time', subtitle: 'Healthy use of gadgets',
+      intro: 'WHO advises no more than 1 hour of screen time a day for children 2–4 years — less is better.',
+      tips: ['Choose good-quality programs and watch together.', 'No screens during meals or 1 hour before bed.', 'Replace screen time with outdoor play and reading.'],
+      reminder: 'Keep gadgets out of the bedroom.'),
+  GuideArticle(id: 'ec-school', kind: ArticleKind.babyCare, title: 'Getting Ready for School', subtitle: 'Kinder readiness',
+      intro: 'School readiness is more than knowing letters — it includes independence and getting along with others.',
+      tips: ['Practice dressing, using the toilet and eating alone.', 'Read together and play counting and color games.', 'Teach sharing, taking turns and following simple rules.'],
+      reminder: 'Complete school-entry checkups and vaccines on time.'),
+  GuideArticle(id: 'ec-emotions', kind: ArticleKind.babyCare, title: 'Feelings and Discipline', subtitle: 'Positive parenting',
+      intro: 'Children behave better with clear rules, praise and calm, consistent consequences.',
+      tips: ['Praise good behavior right away and specifically.', 'Use simple house rules and explain why.', 'Use time-outs or loss of a privilege instead of spanking.'],
+      reminder: 'Talk to the pediatrician if your child is often very aggressive, fearful or withdrawn.'),
+  GuideArticle(id: 'ec-active', kind: ArticleKind.babyCare, title: 'Active Play', subtitle: 'Moving every day',
+      intro: 'WHO recommends at least 3 hours of physical activity a day for children 3–4 years, including 1 hour of energetic play.',
+      tips: ['Play outdoors: running, jumping, ball games, bike riding.', 'Join your child — active parents raise active kids.', 'Make sure your child sleeps 10–13 hours.'],
+      reminder: 'Always use a helmet for biking and stay close near roads and water.'),
+  GuideArticle(id: 'ec-safety', kind: ArticleKind.babyCare, title: 'Safety Rules', subtitle: 'Teaching your child to stay safe',
+      intro: 'Children 3–6 years can start learning simple safety rules.',
+      tips: ['Teach their full name, parent\'s name and phone number.', 'Hold hands crossing the street and look both ways.', 'Never go with strangers; tell a parent if someone makes them uncomfortable.'],
+      reminder: 'Always watch children around water — they can drown quickly and silently.'),
+];
+
+/// Baby Care guides by age group: 0 infancy, 1 toddler, 2 early childhood.
+const babyCareByGroup = [babyCareGuides, toddlerCareGuides, childCareGuides];

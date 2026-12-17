@@ -123,10 +123,17 @@ class Recipe {
     required this.description,
     required this.ingredients,
     required this.steps,
+    this.stage = '',
   });
 
   final String id;
   final bool forBaby;
+
+  /// 'infant', 'toddler', 'child' or 'mom' ('' = infant for baby recipes).
+  final String stage;
+
+  /// 0 infancy, 1 toddler, 2 early childhood, -1 for Mom.
+  int get group => !forBaby ? -1 : (stage == 'toddler' ? 1 : (stage == 'child' ? 2 : 0));
   final Color color;
   final String title;
   final String age;
@@ -147,10 +154,68 @@ class FoodGroup {
 
 /// An upcoming reminder on the dashboards.
 class Reminder {
-  const Reminder({required this.title, required this.date, required this.detail});
+  const Reminder({
+    this.id = '',
+    required this.title,
+    required this.date,
+    required this.detail,
+    this.category = '',
+  });
+  final String id;
   final String title;
+
+  /// Date and time of the reminder.
   final DateTime date;
+
+  /// Short note shown under the title (e.g. "9:00 AM · Bring records").
   final String detail;
+
+  /// Notification Settings switch this reminder belongs to.
+  final String category;
+
+  Map<String, dynamic> toMap() => {
+        'id': id,
+        'title': title,
+        'date': date.toIso8601String(),
+        'detail': detail,
+        'category': category,
+      };
+
+  static Reminder? fromMap(Map<String, dynamic> m) {
+    final d = DateTime.tryParse((m['date'] ?? '').toString());
+    if (d == null) return null;
+    return Reminder(
+      id: (m['id'] ?? '').toString(),
+      title: (m['title'] ?? '').toString(),
+      date: d,
+      detail: (m['detail'] ?? '').toString(),
+      category: (m['category'] ?? '').toString(),
+    );
+  }
+}
+
+/// One weight/height measurement of the child.
+class GrowthEntry {
+  const GrowthEntry({required this.id, required this.date, required this.weightKg, required this.heightCm});
+
+  final String id;
+  final DateTime date;
+  final double weightKg;
+  final double heightCm;
+
+  /// Body mass index = kg / m².
+  double get bmi => weightKg / ((heightCm / 100) * (heightCm / 100));
+
+  Map<String, dynamic> toMap() =>
+      {'id': id, 'date': date.toIso8601String(), 'w': weightKg, 'h': heightCm};
+
+  static GrowthEntry? fromMap(Map<String, dynamic> m) {
+    final d = DateTime.tryParse((m['date'] ?? '').toString());
+    final w = (m['w'] as num?)?.toDouble();
+    final h = (m['h'] as num?)?.toDouble();
+    if (d == null || w == null || h == null || h <= 0) return null;
+    return GrowthEntry(id: (m['id'] ?? '').toString(), date: d, weightKg: w, heightCm: h);
+  }
 }
 
 /// A notification in the notifications screen.

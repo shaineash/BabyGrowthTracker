@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/utils/date_helpers.dart';
 import '../../core/widgets/app_widgets.dart';
 import '../../data/models/content_models.dart';
 import '../../data/models/user_profile.dart';
+import '../../data/sample/child_wellness_data.dart';
 import '../../data/sample/wellness_data.dart';
 import '../../data/services/app_state.dart';
 
@@ -16,6 +18,77 @@ void openGuideTopic(BuildContext context, GuideTopic topic) {
 /// Opens a Mother's Wellness page that follows the pregnancy week.
 void openWellness(BuildContext context, String id) {
   Navigator.of(context).push(MaterialPageRoute(builder: (_) => WellnessScreen(id: id)));
+}
+
+/// Opens a Child Wellness page that follows the child's age group.
+void openChildWellness(BuildContext context, String id) {
+  Navigator.of(context).push(MaterialPageRoute(builder: (_) => ChildWellnessScreen(id: id)));
+}
+
+/// Child Wellness page (after birth). Content follows the child's age group;
+/// the other age groups can be previewed with the chips.
+class ChildWellnessScreen extends StatefulWidget {
+  const ChildWellnessScreen({super.key, required this.id});
+
+  final String id;
+
+  @override
+  State<ChildWellnessScreen> createState() => _ChildWellnessScreenState();
+}
+
+class _ChildWellnessScreenState extends State<ChildWellnessScreen> {
+  int? _preview;
+
+  @override
+  Widget build(BuildContext context) {
+    final app = context.watch<AppState>();
+    final current = childGroupOf(app.babyAgeMonths);
+    final group = _preview ?? current;
+    final topic = childWellnessTopic(widget.id, group);
+    final birth = app.user?.babyBirthDate;
+
+    return Scaffold(
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+          children: [
+            PageHeader(title: topic.title),
+            const SizedBox(height: 4),
+            Text(
+              birth == null
+                  ? 'For ${app.babyName} · ${childGroupNames[current]}'
+                  : 'For ${app.babyName} (${DateHelpers.ageLabel(birth)}) · ${childGroupNames[current]}',
+              style: const TextStyle(fontSize: 14, color: AppColors.textMuted, fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                for (var i = 0; i < 3; i++)
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 3),
+                      child: ChoiceChipButton(
+                        label: '${childGroupShort[i]}${i == current ? ' · now' : ''}',
+                        selected: group == i,
+                        onTap: () => setState(() => _preview = i),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            if (group != current)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text('Previewing ${childGroupNames[group]}',
+                    style: const TextStyle(fontSize: 12, color: AppColors.primary, fontWeight: FontWeight.w800)),
+              ),
+            const SizedBox(height: 12),
+            GuideTopicBody(topic: topic),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 /// Simple page for a [GuideTopic].
@@ -259,4 +332,4 @@ class _ConditionPicker extends StatelessWidget {
       ),
     );
   }
-}   
+}

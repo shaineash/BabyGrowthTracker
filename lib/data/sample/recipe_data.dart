@@ -5,7 +5,7 @@ import '../models/content_models.dart';
 /// Recipes shown in the "Recipe" tab for both Mother and Father.
 const recipes = <Recipe>[
   Recipe(
-    id: 'squash', forBaby: true, color: Color(0xFFC98A1E),
+    id: 'squash', forBaby: true, stage: 'infant', color: Color(0xFFC98A1E),
     title: 'Squash (Kalabasa) Puree', age: '6+ months', time: '20 min', serves: '4 servings',
     description: 'A smooth, naturally sweet first food rich in vitamin A.',
     ingredients: [
@@ -22,7 +22,7 @@ const recipes = <Recipe>[
     ],
   ),
   Recipe(
-    id: 'banana', forBaby: true, color: Color(0xFFA88512),
+    id: 'banana', forBaby: true, stage: 'infant', color: Color(0xFFA88512),
     title: 'Banana Oatmeal', age: '6+ months', time: '10 min', serves: '2 servings',
     description: 'Creamy oats with ripe banana — a filling breakfast.',
     ingredients: [
@@ -39,7 +39,7 @@ const recipes = <Recipe>[
     ],
   ),
   Recipe(
-    id: 'kamote', forBaby: true, color: Color(0xFFB5653A),
+    id: 'kamote', forBaby: true, stage: 'infant', color: Color(0xFFB5653A),
     title: 'Kamote & Malunggay Mash', age: '7+ months', time: '25 min', serves: '3 servings',
     description: 'Sweet potato mashed with malunggay leaves for extra iron.',
     ingredients: [
@@ -56,7 +56,7 @@ const recipes = <Recipe>[
     ],
   ),
   Recipe(
-    id: 'lugaw', forBaby: true, color: Color(0xFF7A6A48),
+    id: 'lugaw', forBaby: true, stage: 'infant', color: Color(0xFF7A6A48),
     title: 'Soft Chicken Lugaw', age: '9+ months', time: '40 min', serves: '4 servings',
     description: 'A soft rice porridge with finely chopped chicken for older babies.',
     ingredients: [
@@ -75,7 +75,118 @@ const recipes = <Recipe>[
     ],
   ),
   Recipe(
-    id: 'tinola', forBaby: false, color: Color(0xFF4E8A5E),
+    id: 'arrozcaldo', forBaby: true, stage: 'toddler', color: Color(0xFFB8862E),
+    title: 'Veggie Arroz Caldo', age: '1–3 years', time: '40 min', serves: '4 servings',
+    description: 'Soft chicken rice porridge with carrots and malunggay — easy for small teeth.',
+    ingredients: [
+      Ingredient('½ cup', 'rice, washed'),
+      Ingredient('4 cups', 'water or low-salt broth'),
+      Ingredient('½ cup', 'boneless chicken, chopped small'),
+      Ingredient('½', 'carrot, finely diced'),
+      Ingredient('½ cup', 'malunggay leaves'),
+      Ingredient('1 slice', 'ginger'),
+      Ingredient('1 tsp', 'oil'),
+    ],
+    steps: [
+      'Wash your hands and all utensils.',
+      'Sauté the ginger and chicken in the oil until the chicken turns white.',
+      'Add the rice and water; simmer for 30 minutes, stirring often.',
+      'Add the carrot and cook 5 more minutes until soft.',
+      'Make sure the chicken is fully cooked, add the malunggay, and turn off the heat.',
+      'Use very little salt or patis. Let it cool before serving.',
+    ],
+  ),
+  Recipe(
+    id: 'eggveg', forBaby: true, stage: 'toddler', color: Color(0xFFD9A21E),
+    title: 'Egg and Veggie Strips', age: '1–3 years', time: '15 min', serves: '2 servings',
+    description: 'A soft omelet cut into finger-food strips — great for self-feeding.',
+    ingredients: [
+      Ingredient('2', 'eggs'),
+      Ingredient('2 tbsp', 'finely chopped tomato'),
+      Ingredient('2 tbsp', 'finely chopped spinach or malunggay'),
+      Ingredient('1 tsp', 'oil'),
+    ],
+    steps: [
+      'Wash your hands and all utensils.',
+      'Beat the eggs and mix in the vegetables.',
+      'Cook in a lightly oiled pan on low heat until fully set — no runny parts.',
+      'Cool, then cut into strips your toddler can hold.',
+    ],
+  ),
+  Recipe(
+    id: 'fishsayote', forBaby: true, stage: 'toddler', color: Color(0xFF5E8FA8),
+    title: 'Fish and Sayote Soup', age: '1–3 years', time: '25 min', serves: '3 servings',
+    description: 'Mild fish soup with soft sayote — protein and vegetables in one bowl.',
+    ingredients: [
+      Ingredient('150 g', 'boneless fish fillet (bangus or tilapia)'),
+      Ingredient('1', 'small sayote, peeled and cubed'),
+      Ingredient('1 slice', 'ginger'),
+      Ingredient('3 cups', 'water'),
+    ],
+    steps: [
+      'Wash your hands and all utensils.',
+      'Boil the water with the ginger, then add the sayote and cook until tender.',
+      'Add the fish and simmer for 5–8 minutes until fully cooked.',
+      'Flake the fish and check carefully for bones.',
+      'Serve warm with soft rice. Season lightly.',
+    ],
+  ),
+  Recipe(
+    id: 'tunapandesal', forBaby: true, stage: 'child', color: Color(0xFF8A6E4B),
+    title: 'Tuna Malunggay Pandesal', age: '3–6 years', time: '10 min', serves: '2 servings',
+    description: 'A quick, filling baon with protein and greens.',
+    ingredients: [
+      Ingredient('1 can', 'tuna in water, drained'),
+      Ingredient('2 tbsp', 'plain yogurt or a little mayonnaise'),
+      Ingredient('2 tbsp', 'malunggay leaves, chopped'),
+      Ingredient('2 tbsp', 'carrot, grated'),
+      Ingredient('4', 'pandesal or whole-wheat buns'),
+    ],
+    steps: [
+      'Wash your hands and all utensils.',
+      'Mix the tuna, yogurt, malunggay and carrot.',
+      'Fill the pandesal and serve with a glass of water or milk.',
+    ],
+  ),
+  Recipe(
+    id: 'bananapancake', forBaby: true, stage: 'child', color: Color(0xFFC79A3A),
+    title: 'Banana Oat Pancakes', age: '3–6 years', time: '20 min', serves: '3 servings',
+    description: 'Naturally sweet pancakes with no added sugar.',
+    ingredients: [
+      Ingredient('2', 'ripe bananas'),
+      Ingredient('2', 'eggs'),
+      Ingredient('1 cup', 'rolled oats, blended into flour'),
+      Ingredient('½ cup', 'milk'),
+    ],
+    steps: [
+      'Wash your hands and all utensils.',
+      'Mash the bananas and mix with the eggs, oats and milk.',
+      'Cook small pancakes in a lightly oiled pan until golden on both sides and cooked inside.',
+      'Serve with sliced fruit instead of syrup.',
+    ],
+  ),
+  Recipe(
+    id: 'chopsuey', forBaby: true, stage: 'child', color: Color(0xFF4F9A6A),
+    title: 'Kid-Friendly Chopsuey', age: '3–6 years', time: '25 min', serves: '4 servings',
+    description: 'Colorful vegetables with chicken or quail eggs — let kids pick their favorite colors.',
+    ingredients: [
+      Ingredient('1 cup', 'cabbage, chopped'),
+      Ingredient('1', 'carrot, sliced thin'),
+      Ingredient('1 cup', 'broccoli or cauliflower florets'),
+      Ingredient('½ cup', 'chicken, sliced thin (or 6 boiled quail eggs)'),
+      Ingredient('2 cloves', 'garlic, minced'),
+      Ingredient('1 tbsp', 'cornstarch mixed in ½ cup water'),
+    ],
+    steps: [
+      'Wash your hands and all vegetables.',
+      'Sauté the garlic and chicken until fully cooked.',
+      'Add the carrot and broccoli, then the cabbage; cook until tender but still colorful.',
+      'Stir in the cornstarch mixture to thicken. Use little salt or soy sauce.',
+      'Serve with rice.',
+    ],
+  ),
+  Recipe(
+    id: 'tinola', forBaby: false, stage: 'mom', color: Color(0xFF4E8A5E),
     title: 'Chicken Tinola with Malunggay', age: 'For Mom', time: '45 min', serves: '4 servings',
     description: 'A warm ginger soup with protein and leafy greens.',
     ingredients: [
@@ -96,7 +207,7 @@ const recipes = <Recipe>[
     ],
   ),
   Recipe(
-    id: 'monggo', forBaby: false, color: Color(0xFF5A7BB8),
+    id: 'monggo', forBaby: false, stage: 'mom', color: Color(0xFF5A7BB8),
     title: 'Ginisang Monggo with Spinach', age: 'For Mom', time: '1 hr', serves: '4 servings',
     description: 'Mung beans and greens — a good source of folate and fiber.',
     ingredients: [

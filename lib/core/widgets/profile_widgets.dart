@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../theme/app_colors.dart';
+import 'app_widgets.dart';
 
 /// Opens the gallery and returns the chosen photo as a small base64 JPEG
 /// (about 20–60 KB), or null if the user cancels.
@@ -125,7 +126,24 @@ class PhotoPickerField extends StatelessWidget {
             ),
             if (bytes != null)
               TextButton.icon(
-                onPressed: () => onChanged(''),
+                onPressed: () async {
+                  final ok = await showDialog<bool>(
+                    context: context,
+                    builder: (ctx) => AlertDialog(
+                      title: const Text('Remove photo?'),
+                      content: const Text('Your profile photo will be removed.'),
+                      actions: [
+                        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+                        TextButton(
+                          onPressed: () => Navigator.pop(ctx, true),
+                          style: TextButton.styleFrom(foregroundColor: AppColors.error),
+                          child: const Text('Remove'),
+                        ),
+                      ],
+                    ),
+                  );
+                  if (ok == true) onChanged('');
+                },
                 style: TextButton.styleFrom(foregroundColor: AppColors.error),
                 icon: const Icon(Icons.delete_outline_rounded, size: 18),
                 label: const Text('Remove photo'),
@@ -149,6 +167,8 @@ class NumberStepperField extends StatelessWidget {
     this.optional = false,
     this.hint,
     this.onChanged,
+    this.required = false,
+    this.errorText,
   });
 
   final String label;
@@ -156,6 +176,12 @@ class NumberStepperField extends StatelessWidget {
   final int min;
   final int max;
   final bool optional;
+
+  /// Shows a red * after the label.
+  final bool required;
+
+  /// Shown in red under the field.
+  final String? errorText;
   final String? hint;
   final VoidCallback? onChanged;
 
@@ -189,6 +215,7 @@ class NumberStepperField extends StatelessWidget {
             text: label,
             style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
             children: [
+              if (required) requiredMark,
               if (optional)
                 const TextSpan(
                   text: ' (optional)',
@@ -208,6 +235,7 @@ class NumberStepperField extends StatelessWidget {
           ],
           onChanged: (_) => onChanged?.call(),
           decoration: InputDecoration(
+            errorText: errorText,
             hintText: hint ?? '$min–$max',
             suffixIcon: Column(
               mainAxisAlignment: MainAxisAlignment.center,

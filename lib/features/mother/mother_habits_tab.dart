@@ -23,8 +23,9 @@ class _MotherHabitsTabState extends State<MotherHabitsTab> {
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
-    final done = app.checkedCount('momcare', momDailyCare.length);
-    final pct = (done / momDailyCare.length * 100).round();
+    final items = momCareItems(app.user?.isPregnant ?? true);
+    final done = app.checkedCount('momcare', items.length);
+    final pct = (done / items.length * 100).round();
     final message = pct == 100
         ? 'Amazing — all done today!'
         : pct >= 60
@@ -56,9 +57,9 @@ class _MotherHabitsTabState extends State<MotherHabitsTab> {
                 padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
                 child: RoundedProgress(value: pct / 100),
               ),
-              for (var i = 0; i < momDailyCare.length; i++)
+              for (var i = 0; i < items.length; i++)
                 CheckRow(
-                  text: momDailyCare[i],
+                  text: items[i],
                   checked: app.isChecked('momcare-$i'),
                   onChanged: (_) => app.toggleCheck('momcare-$i'),
                 ),

@@ -19,8 +19,10 @@ class UserProfile {
     this.isPregnant = true,
     this.pregnancyWeek,
     this.dueDate,
+    this.lmp,
     this.babyBirthDate,
     this.photo = '',
+    this.setupComplete = false,
     List<String>? healthConditions,
   }) : healthConditions = healthConditions ?? [];
 
@@ -41,10 +43,16 @@ class UserProfile {
   bool isPregnant;
   int? pregnancyWeek;
   DateTime? dueDate;
+
+  /// Mother: first day of the last menstrual period.
+  DateTime? lmp;
   DateTime? babyBirthDate;
 
   /// Profile photo as a small base64 JPEG ('' = no photo).
   String photo;
+
+  /// True once the required setup ("personalize your journey") is saved.
+  bool setupComplete;
 
   /// Mother: health conditions chosen in Healthy Lifestyle (e.g. 'anemia').
   List<String> healthConditions;
@@ -88,7 +96,9 @@ class UserProfile {
         'isPregnant': isPregnant,
         'pregnancyWeek': pregnancyWeek,
         'dueDate': dueDate == null ? null : Timestamp.fromDate(dueDate!),
+        'lmp': lmp == null ? null : Timestamp.fromDate(lmp!),
         'babyBirthDate': babyBirthDate == null ? null : Timestamp.fromDate(babyBirthDate!),
+        'setupComplete': setupComplete,
         'photo': photo,
         'healthConditions': healthConditions,
       };
@@ -110,7 +120,10 @@ class UserProfile {
       isPregnant: (m['isPregnant'] as bool?) ?? true,
       pregnancyWeek: (m['pregnancyWeek'] as num?)?.toInt(),
       dueDate: date(m['dueDate']),
+      lmp: date(m['lmp']),
       babyBirthDate: date(m['babyBirthDate']),
+      setupComplete: (m['setupComplete'] as bool?) ??
+          (m['role'] != null && (m['pregnancyWeek'] != null || m['babyBirthDate'] != null)),
       photo: (m['photo'] as String?) ?? '',
       healthConditions: ((m['healthConditions'] as List?) ?? const []).map((e) => e.toString()).toList(),
     );

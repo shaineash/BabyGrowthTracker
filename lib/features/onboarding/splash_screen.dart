@@ -32,11 +32,11 @@ class _SplashScreenState extends State<SplashScreen> {
     final user = app.user;
     final next = user == null
         ? Routes.welcome
-        : user.role == ParentRole.mother
-            ? Routes.motherHome
-            : user.role == ParentRole.father
-                ? Routes.fatherHome
-                : Routes.role;
+        : Routes.startFor(
+            hasRole: user.role != null,
+            isMother: user.role == ParentRole.mother,
+            setupComplete: user.setupComplete,
+          );
     Navigator.of(context).pushReplacementNamed(next);
   }
 

@@ -9,9 +9,9 @@ import '../../core/widgets/profile_widgets.dart';
 import '../../data/sample/guide_data.dart';
 import '../../data/services/app_state.dart';
 import '../../data/services/community_store.dart';
-import 'article_screen.dart';
 import 'guide_topic_screen.dart';
 import 'account_dialogs.dart';
+import 'logout.dart';
 import 'notifications_screen.dart';
 
 /// Profile & Settings tab (used by both Mother and Father dashboards).
@@ -22,30 +22,7 @@ class ProfileTab extends StatelessWidget {
   final VoidCallback onBack;
   final ValueChanged<String> onSection;
 
-  Future<void> _logOut(BuildContext context) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Log out?'),
-        content: const Text('You can log back in anytime.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            style: TextButton.styleFrom(foregroundColor: AppColors.error),
-            child: const Text('Log Out'),
-          ),
-        ],
-      ),
-    );
-    if (ok == true && context.mounted) {
-      final nav = Navigator.of(context);
-      final community = context.read<CommunityStore>();
-      await context.read<AppState>().logOut();
-      await community.stop();
-      nav.pushNamedAndRemoveUntil(Routes.welcome, (r) => false);
-    }
-  }
+  Future<void> _logOut(BuildContext context) => confirmLogOut(context);
 
   @override
   Widget build(BuildContext context) {
@@ -104,7 +81,8 @@ class ProfileTab extends StatelessWidget {
               _row('Edit Profile', () => Navigator.of(context).pushNamed(setupRoute, arguments: 'edit')),
               _row('Notification Settings', () => openNotificationSettings(context, isFather: isFather)),
               _row('Change Password', () => showChangePasswordDialog(context)),
-              _row('Privacy Policy', () => openArticle(context, findArticle('privacy'))),
+              _row('Terms of Use', () => openGuideTopic(context, termsTopic)),
+              _row('Privacy Policy', () => openGuideTopic(context, privacyTopic)),
               _row('About Baby Growth Tracker', () => openGuideTopic(context, aboutTopic)),
               _row('Medical Disclaimer', () => openGuideTopic(context, disclaimerTopic), last: true),
             ],

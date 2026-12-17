@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/app_widgets.dart';
 import '../../data/sample/checklist_data.dart';
+import '../../data/sample/child_wellness_data.dart';
 import '../../data/sample/father_learning_data.dart';
 import '../../data/sample/pregnancy_data.dart';
 import '../../data/sample/wellness_data.dart';
@@ -83,8 +84,10 @@ class FatherHomeTab extends StatelessWidget {
                 const SizedBox(height: 8),
                 Text(
                   done >= total
-                      ? 'She finished her maternal care checklist today. Tell her she did great!'
-                      : 'Help her finish: water, balanced meals, rest, prenatal care and hygiene.',
+                      ? 'She finished her care checklist today. Tell her she did great!'
+                      : pregnant
+                          ? 'Help her finish: water, balanced meals, rest, prenatal care and hygiene.'
+                          : 'Help her finish: feeding baby, play time, meals and water, rest and hygiene.',
                   style: const TextStyle(fontSize: 13, height: 1.5),
                 ),
               ],
@@ -177,7 +180,7 @@ class FatherHomeTab extends StatelessWidget {
         const SizedBox(height: 16),
 
         // E. Reminders
-        ReminderCard(reminders: fatherReminders(app.dueDate), isFather: true),
+        const ReminderCard(isFather: true),
         const SizedBox(height: 16),
 
         // F. Mom's wellness
@@ -187,18 +190,21 @@ class FatherHomeTab extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text('Mom\'s Wellness',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: AppColors.primaryDark)),
+              Text(pregnant ? 'Mom\'s Wellness' : 'Child Wellness',
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: AppColors.primaryDark)),
               const SizedBox(height: 6),
               Text(
                 pregnant
                     ? 'See what Mom needs at week ${app.pregnancyWeek} — food, sleep, feelings, body changes and checkups.'
-                    : 'She may need support, patience, and understanding.',
+                    : 'Care tips for ${app.babyName} at this age (${childGroupNames[childGroupOf(app.babyAgeMonths)]}).',
                 style: const TextStyle(fontSize: 14, height: 1.5),
               ),
               const SizedBox(height: 10),
               MenuGrid(items: [
-                for (final id in wellnessIds) (wellnessTitles[id]!, () => openWellness(context, id)),
+                if (pregnant)
+                  for (final id in wellnessIds) (wellnessTitles[id]!, () => openWellness(context, id))
+                else
+                  for (final id in childWellnessIds) (childWellnessTitles[id]!, () => openChildWellness(context, id)),
               ]),
             ],
           ),

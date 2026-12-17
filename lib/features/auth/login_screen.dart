@@ -50,12 +50,12 @@ class _LoginScreenState extends State<LoginScreen> {
     }
     if (!mounted) return;
 
-    final role = app.user?.role;
-    final next = role == ParentRole.mother
-        ? Routes.motherHome
-        : role == ParentRole.father
-            ? Routes.fatherHome
-            : Routes.role;
+    final user = app.user;
+    final next = Routes.startFor(
+      hasRole: user?.role != null,
+      isMother: user?.role == ParentRole.mother,
+      setupComplete: user?.setupComplete ?? false,
+    );
     Navigator.of(context).pushNamedAndRemoveUntil(next, (r) => false);
   }
 

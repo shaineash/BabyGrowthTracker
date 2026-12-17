@@ -4,8 +4,10 @@ import 'package:provider/provider.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/app_widgets.dart';
 import '../../data/models/content_models.dart';
+import '../../core/utils/date_helpers.dart';
 import '../../data/sample/checklist_data.dart';
 import '../../data/services/app_state.dart';
+import 'reminder_dialog.dart';
 
 /// Bell icon → the reminder notifications only.
 void openNotifications(BuildContext context, {required bool isFather}) {
@@ -19,7 +21,22 @@ void openNotificationSettings(BuildContext context, {required bool isFather}) {
 
 /// Reminders shown under the bell, hiding those whose setting is switched off.
 List<AppNotification> visibleNotifications(AppState app, {required bool isFather}) {
-  final base = isFather ? fatherNotifications : motherNotifications;
+  String when(DateTime d) {
+    final h = d.hour % 12 == 0 ? 12 : d.hour % 12;
+    return '${DateHelpers.monthShort(d)} ${d.day} · $h:${d.minute.toString().padLeft(2, '0')} ${d.hour < 12 ? 'AM' : 'PM'}';
+  }
+
+  // Only the reminders the parent created (nothing is added automatically).
+  final base = [
+    for (final r in app.upcomingReminders)
+      AppNotification(
+        id: 'r-${r.id}',
+        title: r.title,
+        description: r.detail,
+        when: when(r.date),
+        setting: r.category,
+      ),
+  ];
   return [
     if (isFather && app.dailyReminderOn)
       AppNotification(
@@ -63,11 +80,17 @@ class NotificationsScreen extends StatelessWidget {
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 40),
                 child: Text(
-                  'No reminders right now.\nYou can turn reminders on in Profile → Notification Settings.',
+                  'No reminders yet.\nCreate one with the button below.',
                   textAlign: TextAlign.center,
                   style: TextStyle(color: AppColors.textMuted, height: 1.5),
                 ),
               ),
+            OutlinedButton.icon(
+              onPressed: () => showCreateReminderDialog(context, isFather: isFather),
+              icon: const Icon(Icons.add_alarm_rounded),
+              label: const Text('Create Reminder'),
+            ),
+            const SizedBox(height: 12),
             for (final n in list) ...[
               _NotificationTile(n: n, read: app.isNotificationRead(n.id), onRead: () => app.markNotificationRead(n.id)),
               const SizedBox(height: 10),

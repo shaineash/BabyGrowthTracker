@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/app_widgets.dart';
 import '../../data/models/content_models.dart';
+import '../../data/sample/child_wellness_data.dart';
 import '../../data/sample/guide_data.dart';
 import '../../data/services/app_state.dart';
 import '../shared/article_screen.dart';
@@ -23,6 +24,7 @@ class MotherGuideTab extends StatefulWidget {
 
 class _MotherGuideTabState extends State<MotherGuideTab> {
   final _search = TextEditingController();
+  int? _babyGroup; // Baby Care: 0 infancy, 1 toddler, 2 early childhood
 
   @override
   void dispose() {
@@ -34,9 +36,18 @@ class _MotherGuideTabState extends State<MotherGuideTab> {
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
     final q = _search.text.trim().toLowerCase();
-    const titles = ['Taking Care of Mom', 'Learn How to Care for Your Baby', 'Healthy Recipes'];
+    final pregnant = app.user?.isPregnant ?? true;
+    final titles = [
+      pregnant ? 'Taking Care of Mom' : 'Taking Care of Yourself',
+      'Learn How to Care for Your Baby',
+      'Healthy Recipes',
+    ];
+    final babyGroup = _babyGroup ?? (pregnant ? 0 : childGroupOf(app.babyAgeMonths));
 
-    List<GuideArticle> source = widget.tab == 0 ? momCareGuides : babyCareGuides;
+    // Mom Care: pregnancy guides before birth, postpartum self-care after birth.
+    final List<GuideArticle> source = widget.tab == 0
+        ? (pregnant ? momCareGuides : postpartumGuides)
+        : babyCareByGroup[babyGroup];
     final topics = source.where((a) => q.isEmpty || '${a.title} ${a.subtitle}'.toLowerCase().contains(q)).toList();
 
     return ListView(
@@ -60,6 +71,27 @@ class _MotherGuideTabState extends State<MotherGuideTab> {
           ),
         ),
         const SizedBox(height: 14),
+        if (widget.tab == 1) ...[
+          Row(
+            children: [
+              for (var i = 0; i < 3; i++)
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 3),
+                    child: ChoiceChipButton(
+                      label: childGroupShort[i],
+                      selected: babyGroup == i,
+                      onTap: () => setState(() => _babyGroup = i),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(childGroupNames[babyGroup],
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.textMuted)),
+          const SizedBox(height: 10),
+        ],
         if (widget.tab == 2)
           RecipeList(query: _search.text)
         else ...[
