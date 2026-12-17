@@ -5,7 +5,6 @@ import '../../core/theme/app_colors.dart';
 import '../../core/utils/date_helpers.dart';
 import '../../core/widgets/app_widgets.dart';
 import '../../core/widgets/baby_size_illustration.dart';
-import '../../data/models/content_models.dart';
 import '../../data/sample/pregnancy_data.dart';
 import '../../data/services/app_state.dart';
 import 'community/community_screen.dart';
