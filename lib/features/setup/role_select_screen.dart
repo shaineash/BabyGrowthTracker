@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../core/routes.dart';
 import '../../core/theme/app_colors.dart';
-import '../../core/widgets/app_widgets.dart';
 import '../../data/models/user_profile.dart';
 import '../shared/logout.dart';
 

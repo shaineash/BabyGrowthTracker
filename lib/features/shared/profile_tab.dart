@@ -8,7 +8,6 @@ import '../../core/widgets/app_widgets.dart';
 import '../../core/widgets/profile_widgets.dart';
 import '../../data/sample/guide_data.dart';
 import '../../data/services/app_state.dart';
-import '../../data/services/community_store.dart';
 import 'guide_topic_screen.dart';
 import 'account_dialogs.dart';
 import 'logout.dart';
