@@ -38,7 +38,7 @@ class _RoleSelectScreenState extends State<RoleSelectScreen> {
             children: [
               const Align(alignment: Alignment.centerLeft, child: LogOutIconButton()),
               const SizedBox(height: 16),
-              const Text('How will you use Baby Growth Tracker?',
+              const Text('How will you use BabyNook?',
                   style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900, height: 1.2)),
               const SizedBox(height: 6),
               const Text('Choose your role so we can personalize your parenting journey.',

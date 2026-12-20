@@ -167,9 +167,9 @@ const learnGuides = <GuideArticle>[
 /// Info pages from Profile settings.
 const infoPages = <GuideArticle>[
   GuideArticle(id: 'disclaimer', kind: ArticleKind.info, title: 'Medical Disclaimer', tipsLabel: 'Please note', canBookmark: false,
-      intro: 'Baby Growth Tracker provides general educational information only.',
+      intro: 'BabyNook provides general educational information only.',
       tips: ['It does not replace professional medical advice, prenatal care, or pediatric consultations.', 'Always consult a qualified healthcare provider about your family’s health.', 'In an emergency, go to the nearest hospital.']),
-  GuideArticle(id: 'about', kind: ArticleKind.info, title: 'About Baby Growth Tracker', tipsLabel: 'What you can do', canBookmark: false,
+  GuideArticle(id: 'about', kind: ArticleKind.info, title: 'About BabyNook', tipsLabel: 'What you can do', canBookmark: false,
       intro: 'A parenting companion for mothers and fathers, from pregnancy to early childhood (3–6 years).',
       tips: ['Week-by-week pregnancy tracking.', 'Separate guides for Mom and Dad, plus a shared baby profile.', 'Recipes, checklists, reminders and a parent community.']),
   GuideArticle(id: 'privacy', kind: ArticleKind.info, title: 'Privacy Policy', tipsLabel: 'Summary', canBookmark: false,
@@ -189,10 +189,10 @@ GuideArticle findArticle(String id) {
 /// Profile → About Baby Growth Tracker.
 const aboutTopic = GuideTopic(
   id: 'about',
-  title: 'About Baby Growth Tracker',
+  title: 'About BabyNook',
   subtitle: 'Your companion from pregnancy to early childhood',
   intro:
-      'Baby Growth Tracker is a free app for mothers and fathers. It helps you follow your pregnancy week by week, '
+      'BabyNook is a free app for mothers and fathers. It helps you follow your pregnancy week by week, '
       'learn how to care for yourself and your baby, and grow together as parents until your child is about 6 years old. '
       'Everything is written in simple, everyday words so it is easy to understand.',
   sections: [
@@ -235,7 +235,7 @@ const disclaimerTopic = GuideTopic(
   title: 'Medical Disclaimer',
   subtitle: 'Please read before using the health information',
   intro:
-      'The information in Baby Growth Tracker is for general education only. It is based on public guidance from health '
+      'The information in BabyNook is for general education only. It is based on public guidance from health '
       'organizations such as the WHO, CDC, ACOG, AAP, NHS and the Philippine Department of Health, but it is not medical '
       'advice and is not a substitute for professional care.',
   sections: [
@@ -283,11 +283,11 @@ const termsTopic = GuideTopic(
   title: 'Terms of Use',
   subtitle: 'Please read before creating an account',
   intro:
-      'These Terms explain the rules for using Baby Growth Tracker. By creating an account, you agree to them. '
+      'These Terms explain the rules for using BabyNook. By creating an account, you agree to them. '
       'If you do not agree, please do not use the app.',
   sections: [
     GuideSection('1. What the app is for', [
-      'Baby Growth Tracker is a free educational app for mothers and fathers, from pregnancy until the child is about 6 years old.',
+      'BabyNook is a free educational app for mothers and fathers, from pregnancy until the child is about 6 years old.',
       'It gives general health and parenting information, checklists, reminders, a growth tracker and a parent community.',
       'It is NOT a medical service. It does not diagnose, treat or replace a doctor, midwife, nurse or pediatrician.',
     ]),
@@ -340,7 +340,7 @@ const privacyTopic = GuideTopic(
   title: 'Privacy Policy',
   subtitle: 'How your information is collected and protected',
   intro:
-      'Your privacy matters. This policy explains what information Baby Growth Tracker collects, why, and your rights '
+      'Your privacy matters. This policy explains what information BabyNook collects, why, and your rights '
       'under the Philippine Data Privacy Act of 2012 (Republic Act No. 10173).',
   sections: [
     GuideSection('Information we collect', [

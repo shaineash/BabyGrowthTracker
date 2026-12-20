@@ -1,6 +1,6 @@
 {
-    "name": "baby_growth_tracker",
-    "short_name": "baby_growth_tracker",
+    "name": "BabyNook",
+    "short_name": "BabyNook",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

@@ -82,7 +82,7 @@ class ProfileTab extends StatelessWidget {
               _row('Change Password', () => showChangePasswordDialog(context)),
               _row('Terms of Use', () => openGuideTopic(context, termsTopic)),
               _row('Privacy Policy', () => openGuideTopic(context, privacyTopic)),
-              _row('About Baby Growth Tracker', () => openGuideTopic(context, aboutTopic)),
+              _row('About BabyNook', () => openGuideTopic(context, aboutTopic)),
               _row('Medical Disclaimer', () => openGuideTopic(context, disclaimerTopic), last: true),
             ],
           ),

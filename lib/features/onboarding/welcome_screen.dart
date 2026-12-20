@@ -19,7 +19,7 @@ class WelcomeScreen extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 decoration: BoxDecoration(color: AppColors.lavender, borderRadius: BorderRadius.circular(999)),
-                child: const Text('Baby Growth Tracker',
+                child: const Text('BabyNook',
                     style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.primaryDark)),
               ),
             ),

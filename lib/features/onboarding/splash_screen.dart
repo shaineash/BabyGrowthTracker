@@ -68,7 +68,7 @@ class _SplashScreenState extends State<SplashScreen> {
                     ),
                     const SizedBox(width: 10),
                     const Flexible(
-                      child: Text('Baby Growth Tracker', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
+                      child: Text('BabyNook', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
                     ),
                   ],
                 ),

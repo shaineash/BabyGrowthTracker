@@ -18,7 +18,7 @@ class BabyGrowthApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Baby Growth Tracker',
+      title: 'BabyNook',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       initialRoute: Routes.splash,
